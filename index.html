@@ -74,7 +74,38 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px}
 .pc{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);transition:border-color .15s}
 .pc:hover{border-color:var(--line2)}
-.av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:17px;background:color-mix(in srgb,var(--tc) 20%,var(--panel));color:var(--ink)}
+.av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:17px;background:color-mix(in srgb,var(--tc) 20%,var(--panel));color:var(--ink);overflow:hidden;position:relative}
+.av img{width:100%;height:100%;object-fit:cover;transform:scale(1.12);display:block}
+.av:has(img){box-shadow:0 0 0 2px var(--tc)}
+/* 주력 챔피언 */
+.champs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ch{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink);background:var(--panel2);border-radius:8px;padding:3px 9px 3px 3px;white-space:nowrap}
+.ch img{width:22px;height:22px;border-radius:6px;object-fit:cover}
+.champs.lg .ch{font-size:14px;font-weight:600;padding:4px 12px 4px 4px;background:color-mix(in srgb,var(--panel) 70%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.champs.lg .ch img{width:40px;height:40px;border-radius:8px}
+.lot .hero{position:absolute;right:0;top:0;height:100%;width:auto;max-width:55%;object-fit:cover;object-position:top;opacity:.55;-webkit-mask-image:linear-gradient(to left,#000 35%,transparent 95%);mask-image:linear-gradient(to left,#000 35%,transparent 95%);pointer-events:none}
+.lot>*:not(.hero){position:relative}
+html[data-skin=light] .lot .hero{opacity:.4}
+.slot img.mini{width:20px;height:20px;border-radius:5px;vertical-align:-5px;margin-right:6px;object-fit:cover}
+.champpick{margin-bottom:2px}
+.champsel{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.champsel:empty{display:none}
+.cpick{display:inline-flex;align-items:center;gap:6px;padding:3px 3px 3px 3px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);font-size:13px}
+.cpick.main{border-color:var(--accent)}
+.cpick em{font-style:normal;font-size:11px;color:var(--accent);font-weight:700;margin-left:2px}
+.cimg{all:unset;cursor:pointer;width:30px;height:30px;border-radius:7px;overflow:hidden;background:var(--bg);flex:none}
+.cimg img{width:100%;height:100%;object-fit:cover;display:block}
+.cx{all:unset;cursor:pointer;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;color:var(--mute);font-size:17px}
+.cx:hover{color:var(--ink);background:var(--bg)}
+.cwrap{position:relative}
+.champlist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:6;background:var(--panel);border:1px solid var(--line2);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.35);padding:4px;max-height:290px;overflow:auto}
+.copt{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border-radius:7px;cursor:pointer;font-size:14px}
+.copt:hover,.copt:focus-visible{background:var(--panel2)}
+.copt img{width:30px;height:30px;border-radius:6px}
+.cnone{padding:10px;color:var(--mute);font-size:13px}
+.champsug{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.champsug:empty{display:none}
+.foot{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 40px;color:var(--mute);font-size:12px;text-align:center;opacity:.8}
 .pc b{font-size:16px;display:block;overflow-wrap:anywhere;letter-spacing:-.01em}
 .pc small{color:var(--mute);display:block;font-size:13px}
 .pc .row{margin-top:8px;gap:5px}
@@ -239,6 +270,12 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;acce
       <div><label for="fMain">주 포지션</label><select id="fMain" name="main"></select></div>
       <div><label for="fSub">부 포지션</label><select id="fSub" name="sub"></select></div>
     </div>
+    <label for="fChamp">주력 챔피언 (선택, 최대 3개 · 첫 번째가 프로필 초상화)</label>
+    <div class="champpick">
+      <div class="champsel" id="champSel"></div>
+      <div class="cwrap"><input id="fChamp" autocomplete="off" placeholder="챔피언 목록 불러오는 중…" aria-label="챔피언 검색"><div class="champlist" id="champList" role="listbox" hidden></div></div>
+      <div class="champsug" id="champSug"></div>
+    </div>
     <label for="fMemo">메모</label><textarea id="fMemo" name="memo" maxlength="120" placeholder="예: 챔프폭 넓음, 야스오 장인"></textarea>
     <div class="row" style="margin-top:14px"><button class="btn pri" type="submit" id="pSave">저장</button><button class="btn" type="button" id="pNew">새로 쓰기</button></div>
   </form>
@@ -347,6 +384,7 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;acce
   </div>
 </section>
 </main>
+<footer class="foot">내전 경매장은 Riot Games의 ‘Legal Jibber Jabber’ 정책에 따라 Riot Games 소유 자료를 사용해 만들었습니다. Riot Games는 이 프로젝트를 보증하거나 후원하지 않습니다.</footer>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -462,6 +500,62 @@ async function clearBids(){
   try{const snap=await F.getDocs(F.collection(fs,'bids'));for(const d of snap.docs)await F.deleteDoc(d.ref)}catch(e){}
 }
 
+/* ---------- 챔피언: 라이엇 Data Dragon (한국어 이름 + 기본 스킨 초상화) ---------- */
+const DDB='https://ddragon.leagueoflegends.com';
+const DD={ver:'',list:[],byId:{},state:'loading'};
+const CH_RE=/^[A-Za-z0-9]{1,40}$/;
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho=t=>[...t].map(c=>{const k=c.charCodeAt(0)-0xAC00;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c}).join('');
+function setDD(ver,list){DD.ver=ver;DD.list=list;DD.byId=Object.fromEntries(list.map(c=>[c.id,c]));DD.state='ok';render();drawPicker()}
+async function loadChamps(){
+  const c=lsGet('auc.dd',null);
+  if(c&&c.ver&&Array.isArray(c.list)&&c.list.length)setDD(c.ver,c.list.filter(x=>x&&CH_RE.test(x.id)));
+  try{
+    const vs=await (await fetch(DDB+'/api/versions.json')).json();const ver=String(vs[0]);
+    if(!/^[0-9.]+$/.test(ver))throw 0;
+    if(c&&c.ver===ver&&DD.state==='ok')return;
+    const j=await (await fetch(DDB+'/cdn/'+ver+'/data/ko_KR/champion.json')).json();
+    const list=Object.values(j.data||{}).filter(x=>x&&CH_RE.test(x.id)).map(x=>({id:x.id,name:String(x.name||x.id)})).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+    if(!list.length)throw 0;
+    lsSet('auc.dd',{ver,list});setDD(ver,list);
+  }catch(e){if(DD.state!=='ok'){DD.state='fail';drawPicker()}}
+}
+const chIcon=id=>DD.ver&&CH_RE.test(id)?DDB+'/cdn/'+DD.ver+'/img/champion/'+id+'.png':'';
+const chLoad=id=>CH_RE.test(id)?DDB+'/cdn/img/champion/loading/'+id+'_0.jpg':'';
+const chName=id=>DD.byId[id]?DD.byId[id].name:id;
+const champsOf=p=>Array.isArray(p&&p.champs)?p.champs.filter(x=>typeof x==='string'&&CH_RE.test(x)).slice(0,3):[];
+const avatar=p=>{const c=champsOf(p)[0],src=c&&chIcon(c);return `<div class="av" style="--tc:${TC[tierOf(p)]}">${src?`<img src="${src}" alt="${esc(chName(c))}" loading="lazy">`:esc(String(p.name||'?').slice(0,1))}</div>`};
+const champRow=(p,cls)=>{const cs=champsOf(p);return cs.length?`<div class="champs ${cls}">${cs.map(id=>`<span class="ch" title="${esc(chName(id))}">${chIcon(id)?`<img src="${chIcon(id)}" alt="" loading="lazy">`:''}<span>${esc(chName(id))}</span></span>`).join('')}</div>`:''};
+const miniIcon=p=>{const c=champsOf(p)[0],src=c&&chIcon(c);return src?`<img class="mini" src="${src}" alt="" loading="lazy">`:''};
+/* 선수 폼의 챔피언 선택기 */
+let formChamps=[];
+function drawPicker(){
+  const sel=$('#champSel'),inp=$('#fChamp');if(!sel||!inp)return;
+  sel.innerHTML=formChamps.map((id,i)=>`<span class="cpick${i?'':' main'}"><button type="button" class="cimg" data-champfirst="${id}" title="${i?'눌러서 대표 초상화로':'대표 초상화'}">${chIcon(id)?`<img src="${chIcon(id)}" alt="">`:''}</button><span>${esc(chName(id))}${i?'':'<em>대표</em>'}</span><button type="button" class="cx" data-champdel="${id}" aria-label="${esc(chName(id))} 빼기">×</button></span>`).join('');
+  inp.disabled=DD.state!=='ok'||formChamps.length>=3;
+  inp.placeholder=DD.state==='loading'?'챔피언 목록 불러오는 중…':DD.state==='fail'?'챔피언 목록을 불러오지 못했어요':formChamps.length>=3?'최대 3개까지 넣을 수 있어요':'챔피언 검색 (예: 아트, ㅇㅌㄹㅅ)';
+  drawChampList();drawSuggest();
+}
+function champHits(q){
+  q=q.replace(/\s/g,'').toLowerCase();if(!q||DD.state!=='ok')return [];
+  const isCho=/^[ㄱ-ㅎ]+$/.test(q);
+  return DD.list.filter(c=>{if(formChamps.includes(c.id))return false;const n=c.name.replace(/\s/g,'');return n.includes(q)||c.id.toLowerCase().includes(q)||(isCho&&cho(n).includes(q))}).slice(0,8);
+}
+function drawChampList(){
+  const box=$('#champList'),inp=$('#fChamp');if(!box)return;
+  const q=inp.value.trim();
+  if(!q||DD.state!=='ok'||inp.disabled){box.hidden=true;box.innerHTML='';return}
+  const hits=champHits(q);box.hidden=false;
+  box.innerHTML=hits.length?hits.map(c=>`<button type="button" class="copt" data-champadd="${c.id}"><img src="${chIcon(c.id)}" alt="" loading="lazy">${esc(c.name)}</button>`).join(''):'<div class="cnone">찾는 챔피언이 없어요</div>';
+}
+function drawSuggest(){
+  const box=$('#champSug');if(!box)return;const memo=$('#fMemo').value;
+  if(DD.state!=='ok'||!memo||formChamps.length>=3){box.innerHTML='';return}
+  const found=DD.list.filter(c=>c.name.length>=2&&memo.includes(c.name)&&!formChamps.includes(c.id)).sort((x,y)=>memo.indexOf(x.name)-memo.indexOf(y.name)).slice(0,3-formChamps.length);
+  box.innerHTML=found.length?'<span class="muted">메모에서 찾았어요</span>'+found.map(c=>`<button type="button" class="btn sm" data-champadd="${c.id}">+ ${esc(c.name)}</button>`).join(''):'';
+}
+function addChamp(id){if(!CH_RE.test(id)||formChamps.includes(id)||formChamps.length>=3)return;formChamps.push(id);$('#fChamp').value='';drawPicker();if(formChamps.length<3)$('#fChamp').focus()}
+
 /* ---------- 계산 ---------- */
 const P=id=>S.players[id];
 const teamOf=id=>st().teams.find(t=>t.id===id);
@@ -525,7 +619,7 @@ function drawPlayers(){
   $('#pCount').textContent=all.length+'명';
   const list=all.filter(p=>(!q||[p.name,p.riot,p.memo].some(v=>String(v||'').toLowerCase().includes(q)))&&(!pf||p.main===pf||p.sub===pf));
   const tagOf=id=>{const c=s.teams.find(t=>t.captainId===id);if(c)return c.name+' 주장';const r=s.results[id];if(r&&teamOf(r.teamId))return teamOf(r.teamId).name+' · '+num(r.price,0)+'P';if(s.pool.includes(id))return '대기열';return ''};
-  $('#plist').innerHTML=list.length?list.map(p=>{const tg=tagOf(p.id);return `<div class="pc"><div class="av" style="--tc:${TC[tierOf(p)]}">${esc(String(p.name||'?').slice(0,1))}</div><div><b>${esc(p.name)}</b><small>${esc(p.riot||'')}</small><div class="row">${tierTag(p)}${posTags(p)}${tg?`<span class="pos">${esc(tg)}</span>`:''}</div>${p.memo?`<p class="memo">${esc(p.memo)}</p>`:''}</div><div class="pa w"><button class="btn sm" data-edit="${esc(p.id)}">수정</button><button class="btn sm${armed==='del:'+p.id?' hot':''}" data-del="${esc(p.id)}">${armed==='del:'+p.id?'정말 삭제?':'삭제'}</button></div></div>`}).join(''):`<p class="empty">${all.length?'조건에 맞는 선수가 없어요.':'아직 선수가 없어요. 왼쪽에서 친구들 프로필을 하나씩 추가해 주세요.'}</p>`;
+  $('#plist').innerHTML=list.length?list.map(p=>{const tg=tagOf(p.id);return `<div class="pc">${avatar(p)}<div><b>${esc(p.name)}</b><small>${esc(p.riot||'')}</small><div class="row">${tierTag(p)}${posTags(p)}${tg?`<span class="pos">${esc(tg)}</span>`:''}</div>${champRow(p,'sm')}${p.memo?`<p class="memo">${esc(p.memo)}</p>`:''}</div><div class="pa w"><button class="btn sm" data-edit="${esc(p.id)}">수정</button><button class="btn sm${armed==='del:'+p.id?' hot':''}" data-del="${esc(p.id)}">${armed==='del:'+p.id?'정말 삭제?':'삭제'}</button></div></div>`}).join(''):`<p class="empty">${all.length?'조건에 맞는 선수가 없어요.':'아직 선수가 없어요. 왼쪽에서 친구들 프로필을 하나씩 추가해 주세요.'}</p>`;
 }
 function drawSetup(){
   const s=st();
@@ -561,7 +655,8 @@ function drawStage(){
     const col=ht?tColor(ht.id):'';
     if(col)stg.style.setProperty('--tc',col);else stg.style.removeProperty('--tc');
     const hk=h?ls.lot.key+h.teamId+h.amount:'';
-    box.innerHTML=`<div class="lot tiered" style="--tier:${TC[tierOf(p)]}"><span class="k">지금 경매 중 · 남은 대기열 ${s.pool.filter(P).length}명</span><div class="nm">${esc(p.name)}</div><div class="riot">${esc(p.riot||'')}</div><div class="row">${tierTag(p)}${posTags(p)}</div>${p.memo?`<p class="memo">${esc(p.memo)}</p>`:''}</div>
+    const c0=champsOf(p)[0];
+    box.innerHTML=`<div class="lot tiered" style="--tier:${TC[tierOf(p)]}">${c0?`<img class="hero" src="${chLoad(c0)}" alt="" aria-hidden="true">`:''}<span class="k">지금 경매 중 · 남은 대기열 ${s.pool.filter(P).length}명</span><div class="nm">${esc(p.name)}</div><div class="riot">${esc(p.riot||'')}</div><div class="row">${tierTag(p)}${posTags(p)}</div>${champRow(p,'lg')}${p.memo?`<p class="memo">${esc(p.memo)}</p>`:''}</div>
     <div class="board"><span class="k">${h?'현재 최고가':'아직 입찰 없음 · 시작가'}</span>
       <div><div class="big">${fmt(h?h.amount:s.minBid)}<small>P</small></div><div class="who">${ht?esc(ht.name):'—'}</div></div>
       <svg class="paddle${hk&&hk!==lastHigh?' bump':''}" viewBox="0 0 120 170" aria-hidden="true"><rect x="52" y="92" width="16" height="76" rx="6" fill="#00000055"/><rect x="50" y="90" width="16" height="76" rx="6" fill="#d9b48a"/><circle cx="58" cy="56" r="52" fill="#00000040"/><circle cx="58" cy="52" r="50" style="fill:var(--tc,var(--accent))"/><circle cx="58" cy="52" r="38" fill="none" stroke="#ffffff66" stroke-width="3"/><text x="58" y="68" text-anchor="middle" font-size="46" font-weight="700" style="font-family:var(--num)" fill="#07101d">${ht?tIdx(ht.id)+1:'?'}</text></svg>
@@ -602,8 +697,8 @@ function drawStage(){
   const tcard=(t,i)=>{
     const cap=P(t.captainId),ms=members(t),empty=Math.max(0,s.teamSize-headcount(t));
     return `<div class="team${t.id===leadId?' lead':''}" style="--tc:${COLORS[i%8]}"><header>${t.id===leadId?'<span class="lead-tag">최고가</span>':''}<div class="d">${esc(t.name)}</div><div class="r"><span>남은 포인트</span><span class="d">${fmt(left(t))}</span></div></header>
-    <div class="slot cap${cap?' tiered':''}"${cap?` style="--tier:${TC[tierOf(cap)]}" title="${tierOf(cap)}"`:''}><span>${cap?esc(cap.name):'주장 미정'}</span><span>주장</span></div>
-    ${ms.map(m=>`<div class="slot tiered" style="--tier:${TC[tierOf(P(m.pid))]}" title="${tierOf(P(m.pid))}"><span>${esc(P(m.pid).name)} <small class="muted">${esc(posOf(P(m.pid).main))}</small></span><span>${m.price}P</span></div>`).join('')}
+    <div class="slot cap${cap?' tiered':''}"${cap?` style="--tier:${TC[tierOf(cap)]}" title="${tierOf(cap)}"`:''}><span>${cap?miniIcon(cap)+esc(cap.name):'주장 미정'}</span><span>주장</span></div>
+    ${ms.map(m=>`<div class="slot tiered" style="--tier:${TC[tierOf(P(m.pid))]}" title="${tierOf(P(m.pid))}"><span>${miniIcon(P(m.pid))}${esc(P(m.pid).name)} <small class="muted">${esc(posOf(P(m.pid).main))}</small></span><span>${m.price}P</span></div>`).join('')}
     ${Array.from({length:Math.max(0,empty-(cap?0:1))},()=>'<div class="slot nil"><span>빈 자리</span><span>—</span></div>').join('')}</div>`};
   const half=Math.ceil(s.teams.length/2);
   $('#teamsL').innerHTML=s.teams.slice(0,half).map((t,i)=>tcard(t,i)).join('');
@@ -691,9 +786,13 @@ function autoStep(){
 /* 클릭 */
 document.addEventListener('click',e=>{
   const g=sel=>e.target.closest(sel);let el;
+  if(!e.target.closest('.cwrap')){const b=$('#champList');if(b)b.hidden=true}
+  if(el=g('[data-champadd]')){addChamp(el.dataset.champadd);return}
+  if(el=g('[data-champdel]')){formChamps=formChamps.filter(x=>x!==el.dataset.champdel);drawPicker();return}
+  if(el=g('[data-champfirst]')){const id=el.dataset.champfirst;formChamps=[id,...formChamps.filter(x=>x!==id)];drawPicker();return}
   if(el=g('[data-tab]')){location.hash=el.dataset.tab;return}
   if(el=g('[data-setskin]')){const k=el.dataset.setskin;document.documentElement.dataset.skin=k;lsSet('auc.skin',k);render();return}
-  if(el=g('[data-edit]')){const p=P(el.dataset.edit);if(!p)return;const f=$('#pform');f.id.value=p.id;f.name.value=p.name||'';f.riot.value=p.riot||'';f.tier.value=tierOf(p);f.main.value=posOf(p.main);f.sub.value=posOf(p.sub);f.memo.value=p.memo||'';$('#pformTitle').textContent='선수 수정';f.scrollIntoView({behavior:'smooth',block:'start'});f.name.focus();return}
+  if(el=g('[data-edit]')){const p=P(el.dataset.edit);if(!p)return;const f=$('#pform');f.id.value=p.id;f.name.value=p.name||'';f.riot.value=p.riot||'';f.tier.value=tierOf(p);f.main.value=posOf(p.main);f.sub.value=posOf(p.sub);f.memo.value=p.memo||'';formChamps=champsOf(p);drawPicker();$('#pformTitle').textContent='선수 수정';f.scrollIntoView({behavior:'smooth',block:'start'});f.name.focus();return}
   if(el=g('[data-del]')){if(arm('del:'+el.dataset.del))removePlayer(el.dataset.del);return}
   if(el=g('[data-bid]')){placeBid(Number(el.dataset.bid));return}
   if(el=g('.chip[data-pid]')){
@@ -753,17 +852,23 @@ document.addEventListener('drop',e=>{
   else if(d.startsWith('cap:'))mut(s=>setCaptain(s,Number(d.slice(4)),id));
 });
 /* 선수 폼 */
-function resetForm(){const f=$('#pform');f.reset();f.id.value='';$('#pformTitle').textContent='선수 추가'}
+function resetForm(){const f=$('#pform');f.reset();f.id.value='';formChamps=[];drawPicker();$('#pformTitle').textContent='선수 추가'}
 $('#pform').addEventListener('submit',e=>{
   e.preventDefault();if(!S.canWrite)return toast('보기 전용이에요');
   const f=e.target,name=f.name.value.trim();if(!name){f.name.focus();return}
-  const p={id:f.id.value||newId('p'),name:name.slice(0,20),riot:f.riot.value.trim().slice(0,40),tier:tierOf({tier:f.tier.value}),main:posOf(f.main.value),sub:posOf(f.sub.value),memo:f.memo.value.trim().slice(0,120),updatedAt:Date.now()};
+  const p={id:f.id.value||newId('p'),name:name.slice(0,20),riot:f.riot.value.trim().slice(0,40),tier:tierOf({tier:f.tier.value}),main:posOf(f.main.value),sub:posOf(f.sub.value),memo:f.memo.value.trim().slice(0,120),champs:formChamps.slice(0,3),updatedAt:Date.now()};
   writePlayer(p);toast(f.id.value?'수정했어요':name+' 추가!');resetForm();f.name.focus();
 });
 $('#fTier').innerHTML=TIERS.map(t=>`<option>${t}</option>`).join('');$('#fTier').value='골드';
 $('#fMain').innerHTML=$('#fSub').innerHTML='<option value="">선택</option>'+POS.map(p=>`<option>${p}</option>`).join('');
 $('#pPos').innerHTML='<option value="">모든 포지션</option>'+POS.map(p=>`<option>${p}</option>`).join('');
+$('#fChamp').addEventListener('input',drawChampList);
+$('#fChamp').addEventListener('focus',drawChampList);
+$('#fChamp').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const h=champHits($('#fChamp').value);if(h[0])addChamp(h[0].id)}else if(e.key==='Escape'){$('#fChamp').value='';drawChampList()}});
+$('#fMemo').addEventListener('input',drawSuggest);
 window.addEventListener('hashchange',render);
+drawPicker();
+loadChamps();
 init();
 }
 </script>
