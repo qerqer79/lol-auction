@@ -6,125 +6,196 @@
 <title>내전 경매장</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<script>(function(){var k='min';try{k=JSON.parse(localStorage.getItem('auc.skin'))||'min'}catch(e){}if(['min','light','esports'].indexOf(k)<0)k='min';document.documentElement.dataset.skin=k})()</script>
 <style>
-/* VOICE: 친구끼리 하는 내전 드래프트의 밤 — 중계판처럼 또렷하고 들뜬 톤
-   IDEA: 경매장 낙찰판 — 무대에 올라온 선수 카드, 팀 색 패들이 현재 최고가를 든다
-   PICTURE: 와인빛 무대 밴드 위 거대한 현재가 숫자, 팀 색 패들, 남은 시간 막대
-   COLOUR and TYPE: 와인 #3a1533 무대 + 흰/먹 바탕, 팀 색이 강조색; Black Han Sans 숫자·제목 + IBM Plex Sans KR 본문
-   LAYOUT: 탭 3개(선수 명단/경매 준비/경매장), 경매장은 무대 → 입찰·진행 패널 → 팀 보드, 600px 아래 한 줄로 */
-:root{color-scheme:light dark;--bg:light-dark(#fbf7f9,#130911);--panel:light-dark(#ffffff,#1e111b);--ink:light-dark(#1f0f1c,#f6ebf2);--mute:light-dark(#735d6c,#b8a1b1);--line:light-dark(#ecdfe7,#3a2433);--soft:light-dark(#f4ebf0,#2a1926);--wine:#3a1533;--rose:#f6cfe2;--hot:#ff5a4e}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* 테마 3종: min(다크 미니멀) · light(라이트 클린) · esports(e스포츠 중계)
+   공통 구조는 같고 색·모서리·숫자 글꼴·무대 표현만 테마별로 바뀜 */
+:root{--font:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--num:var(--font);--r:12px;--r-lg:18px;--hot:#ff5f57}
+html[data-skin=min]{color-scheme:dark;--bg:#09090b;--panel:#111114;--panel2:#1a1a1f;--ink:#ededf1;--mute:#8d8d98;--line:#222228;--line2:#303038;--accent:#8b9bff;--on-accent:#0b0c14;--stage:transparent;--shadow:none}
+html[data-skin=light]{color-scheme:light;--bg:#f4f5f8;--panel:#ffffff;--panel2:#f1f3f6;--ink:#111318;--mute:#6b7280;--line:#e9ebef;--line2:#dcdfe5;--accent:#3366ff;--on-accent:#ffffff;--stage:transparent;--shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);--r:14px;--r-lg:22px}
+html[data-skin=esports]{color-scheme:dark;--bg:#060a13;--panel:#0d1322;--panel2:#151d33;--ink:#eef2ff;--mute:#8592b3;--line:#1d2742;--line2:#2a3760;--accent:#16e0c4;--on-accent:#03110e;--stage:radial-gradient(120% 90% at 50% 0%,#12204a 0%,#060a13 70%);--num:"Rajdhani",var(--font);--shadow:none;--r:3px;--r-lg:4px}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
-.d{font-family:"Black Han Sans","IBM Plex Sans KR",sans-serif;font-weight:400}
-header{background:var(--wine);color:#fff;padding:18px max(4vw,16px) 0}
-.top,.navw,.wrap,.stage-in{max-width:1240px;margin:0 auto}
-.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
-h1{margin:0;font:400 clamp(30px,4vw,40px)/1.05 "Black Han Sans",sans-serif}
-.pill{font-size:13px;padding:5px 12px;border-radius:99px;background:#ffffff1c;display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
-.pill i{width:8px;height:8px;border-radius:50%;background:#bbb}
-.pill.live i{background:#4ee08a}.pill.local i{background:#ffc23d}.pill.view i{background:#6cb6ff}.pill.err i{background:var(--hot)}
-nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
-nav button{appearance:none;border:0;background:none;color:var(--rose);font:500 16px "IBM Plex Sans KR",sans-serif;padding:12px 18px;border-radius:12px 12px 0 0;min-height:44px;cursor:pointer;white-space:nowrap}
-nav button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:700}
-main>section{display:none}main>section.on{display:block}
-.wrap{padding:24px max(4vw,16px) 40px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
-h2{font:400 24px/1.1 "Black Han Sans",sans-serif;margin:0 0 12px}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip;transition:background .25s}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+
+/* 상단 바 */
+header.appbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top{max-width:1240px;margin:0 auto;padding:10px max(4vw,16px);display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center;flex:none}
+.logo svg{width:18px;height:18px}
+h1{margin:0;font-size:16px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+nav{display:flex;gap:2px;padding:4px;background:var(--panel2);border:1px solid var(--line);border-radius:12px}
+nav button{all:unset;cursor:pointer;padding:9px 16px;border-radius:9px;font-size:14px;font-weight:600;color:var(--mute);white-space:nowrap;text-align:center;transition:color .15s,background .15s}
+nav button:hover{color:var(--ink)}
+nav button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.tools{margin-left:auto;display:flex;gap:8px;align-items:center}
+.pill{font-size:12.5px;color:var(--mute);display:inline-flex;gap:7px;align-items:center;padding:6px 11px;border:1px solid var(--line);border-radius:99px;background:var(--panel);white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;background:#888}
+.pill.live i{background:#34d399;box-shadow:0 0 0 3px color-mix(in srgb,#34d399 25%,transparent)}
+.pill.local i{background:#fbbf24}.pill.view i{background:#60a5fa}.pill.err i{background:var(--hot)}
+.skins{display:flex;padding:3px;gap:2px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.skins button{all:unset;cursor:pointer;font-size:12.5px;padding:5px 10px;border-radius:7px;color:var(--mute);white-space:nowrap}
+.skins button[aria-pressed=true]{background:var(--panel2);color:var(--ink);font-weight:600}
+
+main>section{display:none}main>section.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 56px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;box-shadow:var(--shadow)}
+h2{font-size:16px;font-weight:700;letter-spacing:-.02em;margin:0 0 14px}
 h3{margin:0}
-label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
-input,select,textarea{font:16px "IBM Plex Sans KR",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%;min-height:44px}
-textarea{min-height:70px;resize:vertical}
-:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.btn{appearance:none;border:0;border-radius:10px;padding:10px 16px;min-height:44px;font:700 15px "IBM Plex Sans KR",sans-serif;cursor:pointer;background:var(--soft);color:var(--ink);white-space:nowrap}
-.btn.pri{background:var(--wine);color:#fff}.btn.hot{background:var(--hot);color:#fff}
-.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
-.btn:disabled{opacity:.4;cursor:not-allowed}
+label{display:block;font-size:12.5px;font-weight:500;color:var(--mute);margin:14px 0 6px}
+input,select,textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;width:100%;min-height:44px;transition:border-color .15s,box-shadow .15s}
+html[data-skin=light] input,html[data-skin=light] select,html[data-skin=light] textarea{background:#fff}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;height:44px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:600;background:var(--panel2);color:var(--ink);border:1px solid var(--line);white-space:nowrap;transition:background .15s,border-color .15s,transform .06s,opacity .15s}
+.btn:hover{border-color:var(--line2);background:color-mix(in srgb,var(--panel2) 88%,var(--ink))}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:transparent}
+.btn.pri:hover{background:color-mix(in srgb,var(--ink) 88%,var(--bg))}
+.btn.hot{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn.hot:hover{background:color-mix(in srgb,var(--accent) 88%,#fff)}
+.btn.sm{height:34px;padding:0 12px;font-size:13px;border-radius:9px}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btn:focus-visible,nav button:focus-visible,.skins button:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
 .split{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
-.muted{color:var(--mute);font-size:14px}
-.tier{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--ink);white-space:nowrap}
-.tier::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tc)}
-.pos{font-size:13px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
-.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
-.pc{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
-.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:400 20px "Black Han Sans";background:var(--soft);box-shadow:inset 0 0 0 3px var(--tc)}
-.pc b{font-size:17px;display:block;overflow-wrap:anywhere}.pc small{color:var(--mute);display:block}
-.pc .row{margin-top:6px;gap:5px}.memo{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.muted{color:var(--mute);font-size:13.5px}
+.tier{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:7px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:var(--ink);white-space:nowrap}
+.tier::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tc)}
+.pos{font-size:12px;font-weight:500;padding:3px 9px;border-radius:7px;background:var(--panel2);color:var(--mute);white-space:nowrap}
+
+/* 선수 명단 */
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px}
+.pc{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);transition:border-color .15s}
+.pc:hover{border-color:var(--line2)}
+.av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:17px;background:color-mix(in srgb,var(--tc) 20%,var(--panel));color:var(--ink)}
+.pc b{font-size:16px;display:block;overflow-wrap:anywhere;letter-spacing:-.01em}
+.pc small{color:var(--mute);display:block;font-size:13px}
+.pc .row{margin-top:8px;gap:5px}
+.memo{margin:8px 0 0;font-size:13.5px;color:var(--mute)}
 .pa{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
-.chips{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;min-height:64px;padding:10px;border:2px dashed var(--line);border-radius:14px}
-.chips.over{border-color:var(--hot);background:color-mix(in srgb,var(--hot) 8%,transparent)}
-.chip{appearance:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:99px;padding:6px 12px;min-height:38px;font:500 14px "IBM Plex Sans KR",sans-serif;cursor:grab}
-.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tc)}
+
+/* 칩과 놓는 자리 */
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;min-height:72px;padding:12px;border:1.5px dashed var(--line2);border-radius:var(--r);background:color-mix(in srgb,var(--panel) 55%,transparent);transition:border-color .15s,background .15s}
+.chips.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.chip{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:7px;padding:6px 12px;min-height:36px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);font-size:13.5px;font-weight:500;color:var(--ink);cursor:grab;transition:border-color .15s,transform .1s}
+.chip:hover{border-color:var(--line2);transform:translateY(-1px)}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tc)}
 .chip em{font-style:normal;color:var(--mute);font-size:12px}
-.chip .n{font:400 12px "Black Han Sans";color:var(--mute)}
-.empty{color:var(--mute);font-size:14px;padding:6px}
-.settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0 12px}
-.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:12px 0 20px}
-.tcard{border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:0 14px 14px;border-top:8px solid var(--tc)}
-.tcard.over{outline:3px dashed var(--tc);outline-offset:2px}
-.tcard input[data-tf=name]{font:400 20px "Black Han Sans";border-color:transparent;padding-inline:0;margin-top:6px}
-.stage{background:linear-gradient(180deg,var(--wine),#240c21);color:#fff;padding:28px max(4vw,16px) 30px}
-.stage-in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px}
-.lot{background:#ffffff10;border:1px solid #ffffff24;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:10px;min-height:300px}
-.lot .k{font-size:14px;color:var(--rose)}
-.lot .nm{font:400 clamp(42px,7vw,80px)/1 "Black Han Sans";overflow-wrap:anywhere}
-.lot .tier,.lot .pos{color:#fff;border-color:#ffffff40;font-size:15px}
-.lot .memo{color:#f3dbe7;font-size:16px}
-.board{border-radius:20px;padding:22px;background:#0000002e;display:grid;grid-template-columns:minmax(0,1fr) 120px;grid-template-rows:auto 1fr auto;gap:6px 14px}
-.board .k{font-size:14px;color:var(--rose);grid-column:1/-1}
-.big{font:400 clamp(64px,10vw,124px)/.95 "Black Han Sans";font-variant-numeric:tabular-nums;white-space:nowrap}
-.big small{font-size:.35em;margin-left:6px;color:var(--rose)}
-.who{font:400 22px "Black Han Sans";color:var(--tc,#fff)}
-.paddle{width:120px;height:170px;grid-row:2/4;grid-column:2;align-self:end;transform-origin:50% 100%}
-.paddle.bump{animation:bump .5s ease-out}
-@keyframes bump{30%{transform:translateY(-16px) rotate(-6deg)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.paddle.bump{animation:none}.bar b{transition:none}}
-.timer{grid-column:1/-1;margin-top:10px}
-.bar{height:14px;border-radius:99px;background:#ffffff22;overflow:hidden}.bar b{display:block;height:100%;width:100%;background:var(--tc,#fff);transition:width .2s linear}
-.ttext{font-size:15px;margin-top:6px;color:#f3dbe7;font-variant-numeric:tabular-nums}
-.stage.over .ttext{color:#ffd0cc;font-weight:700}
-.idle{grid-column:1/-1;text-align:center;padding:30px 10px}
-.idle .nm{font:400 clamp(34px,5vw,56px)/1.05 "Black Han Sans";margin-bottom:8px}
-.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:22px}
-.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
-.msg{min-height:22px;font-size:14px;color:var(--hot);margin-top:6px}
-.log{list-style:none;margin:10px 0 0;padding:0;max-height:180px;overflow:auto;font-size:14px}
-.log li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
-.log li b{font-variant-numeric:tabular-nums}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--tc);margin-right:6px}
-.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-.team{border-radius:16px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
-.team header{all:unset;display:block;padding:12px 14px;background:var(--tc);color:#170a15}
-.team header .d{font-size:21px}.team header .r{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
-.team header .r .d{font-size:26px;font-variant-numeric:tabular-nums}
-.slot{display:flex;justify-content:space-between;gap:8px;padding:8px 14px;border-top:1px solid var(--line);font-size:15px}
-.slot span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute)}
-.slot.cap{font-weight:700}.slot.nil{color:var(--mute)}
-.sec{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:26px 0 10px}
-.sec h2{margin:0}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}
-.toast.on{opacity:1}
+.chip .n{font-family:var(--num);color:var(--mute);font-size:12px;font-weight:600}
+.empty{color:var(--mute);font-size:13.5px;padding:6px}
+
+/* 경매 준비 */
+.settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 12px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:12px 0 24px}
+.tcard{position:relative;overflow:hidden;border-radius:var(--r);border:1px solid var(--line);background:var(--panel);padding:16px;box-shadow:var(--shadow)}
+.tcard::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tc)}
+.tcard.over{outline:2px dashed var(--tc);outline-offset:2px}
+.tcard input[data-tf=name]{font-size:17px;font-weight:700;border-color:transparent;background:transparent;padding:4px 0;min-height:36px}
+.tcard input[data-tf=name]:focus{box-shadow:none;border-color:transparent;border-bottom:1px solid var(--accent);border-radius:0}
+
+/* 경매 무대 */
+.stage{background:var(--stage);padding:24px 0 0}
+.stage-in{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+.lot,.board{position:relative;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:28px;box-shadow:var(--shadow);min-height:290px;display:flex;flex-direction:column;gap:10px}
+.lot .k,.board .k{font-size:12.5px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:8px}
+.lot .k::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--hot);box-shadow:0 0 0 4px color-mix(in srgb,var(--hot) 22%,transparent);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.lot .nm{font-size:clamp(38px,6vw,68px);font-weight:800;line-height:1.04;letter-spacing:-.035em;overflow-wrap:anywhere;margin-top:6px}
+.riot{color:var(--mute);font-size:15px}
+.lot .memo{font-size:15px}
+.board::before{content:"";position:absolute;inset:-40% -30% auto auto;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--tc,var(--accent)) 30%,transparent),transparent);pointer-events:none;transition:background .3s}
+.board>*{position:relative}
+.big{font-family:var(--num);font-size:clamp(60px,9vw,108px);font-weight:800;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:8px}
+.big small{font-size:.3em;font-weight:600;letter-spacing:0;color:var(--mute);margin-left:8px}
+.who{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:700;margin-top:10px}
+.who::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--tc,var(--line2))}
+.paddle{display:none}
+.timer{margin-top:auto;padding-top:20px}
+.bar{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.bar b{display:block;height:100%;width:100%;border-radius:inherit;background:var(--tc,var(--accent));transition:width .2s linear}
+.ttext{font-size:13px;color:var(--mute);margin-top:9px;font-variant-numeric:tabular-nums}
+.stage.over .ttext{color:var(--hot);font-weight:600}
+.stage.over .bar b{background:var(--hot)}
+.idle{grid-column:1/-1;text-align:center;padding:56px 16px;border:1.5px dashed var(--line2);border-radius:var(--r-lg);background:var(--panel)}
+.idle .nm{font-size:clamp(24px,3.6vw,36px);font-weight:800;letter-spacing:-.03em;margin-bottom:6px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:28px}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 8px}
+.msg{min-height:22px;font-size:13.5px;color:var(--hot);margin-top:6px}
+.log{list-style:none;margin:6px 0 0;padding:0;max-height:180px;overflow:auto;font-size:13.5px}
+.log li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.log li b{font-family:var(--num);font-variant-numeric:tabular-nums}
+.log li:first-child b{color:var(--accent)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--tc);margin-right:8px}
+
+/* 팀 보드 */
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.team{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow)}
+.team header{display:block;position:relative;padding:18px 16px 14px}
+.team header::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tc)}
+.team header .d{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.team header .r{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font-size:12.5px;color:var(--mute)}
+.team header .r .d{font-family:var(--num);font-size:28px;font-weight:800;color:var(--ink);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.slot{display:flex;justify-content:space-between;gap:8px;padding:10px 16px;border-top:1px solid var(--line);font-size:14px}
+.slot span:last-child{white-space:nowrap;font-family:var(--num);font-variant-numeric:tabular-nums;color:var(--mute)}
+.slot.cap{font-weight:700}.slot.nil{color:var(--mute);opacity:.55}
+.sec{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:32px 0 12px}
+.sec h2{margin:0;font-size:18px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 .ro .w{display:none!important}
 #copyOut{display:none;margin-top:8px;min-height:160px;font-size:14px}
-@media(max-width:820px){.split,.ctl,.stage-in{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.board{grid-template-columns:minmax(0,1fr) 80px}.paddle{width:80px;height:114px}.f2{grid-template-columns:minmax(0,1fr)}.lot{min-height:0}}
+
+/* 라이트 클린: 팀 머리를 팀 색으로 옅게 */
+html[data-skin=light] .team header{background:color-mix(in srgb,var(--tc) 12%,#fff)}
+html[data-skin=light] .team header::before{display:none}
+html[data-skin=light] .card,html[data-skin=light] .lot,html[data-skin=light] .board,html[data-skin=light] .team,html[data-skin=light] .tcard,html[data-skin=light] .pc{border-color:transparent}
+html[data-skin=light] .chip{background:#fff}
+
+/* e스포츠 중계: 각진 패널, 팀 색 면, 패들 */
+html[data-skin=esports] .card,html[data-skin=esports] .lot,html[data-skin=esports] .board,html[data-skin=esports] .team,html[data-skin=esports] .tcard,html[data-skin=esports] .idle{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+html[data-skin=esports] .lot{border-left:4px solid var(--accent);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 10%,var(--panel)),var(--panel) 60%)}
+html[data-skin=esports] .board{background:linear-gradient(135deg,color-mix(in srgb,var(--tc,var(--accent)) 42%,var(--panel)),var(--panel) 72%);border-color:color-mix(in srgb,var(--tc,var(--accent)) 45%,transparent)}
+html[data-skin=esports] .board::before{display:none}
+html[data-skin=esports] .big{font-weight:700;font-size:clamp(68px,10vw,124px);letter-spacing:-.01em}
+html[data-skin=esports] .paddle{display:block;position:absolute;right:22px;top:20px;width:92px;height:130px;transform-origin:50% 100%}
+html[data-skin=esports] .paddle.bump{animation:bump .5s ease-out}
+@keyframes bump{30%{transform:translateY(-14px) rotate(-6deg)}100%{transform:none}}
+html[data-skin=esports] .bar{height:10px;border-radius:0;transform:skewX(-24deg);background:#ffffff14}
+html[data-skin=esports] .lot .k,html[data-skin=esports] .board .k{letter-spacing:.06em;color:var(--accent)}
+html[data-skin=esports] nav button[aria-selected=true]{background:var(--accent);color:var(--on-accent)}
+html[data-skin=esports] .team header{background:var(--tc);color:#07101d}
+html[data-skin=esports] .team header .r,html[data-skin=esports] .team header .r .d{color:#07101d}
+html[data-skin=esports] .team header::before{display:none}
+html[data-skin=esports] .chip,html[data-skin=esports] .tier,html[data-skin=esports] .pos{border-radius:2px}
+
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+@media(max-width:860px){.split,.ctl,.stage-in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){nav{order:3;width:100%}nav button{flex:1;padding:9px 6px}.tools{margin-left:auto}}
+@media(max-width:600px){.f2{grid-template-columns:minmax(0,1fr)}.lot,.board{min-height:0;padding:22px}.skins button{padding:5px 8px}.pill span{display:none}.pill{padding:8px}html[data-skin=esports] .paddle{width:64px;height:90px;right:14px}}
 </style>
 </head>
 <body>
-<header>
-  <div class="top">
-    <h1>내전 경매장</h1>
-    <span class="pill" id="status"><i></i><span>연결 중…</span></span>
-  </div>
-  <div class="navw"><nav role="tablist">
+<header class="appbar"><div class="top">
+  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="9" r="6" fill="var(--on-accent)"/><rect x="10.6" y="13" width="2.8" height="9" rx="1.4" fill="var(--on-accent)"/></svg></span><h1>내전 경매장</h1></div>
+  <nav role="tablist">
     <button role="tab" data-tab="players">선수 명단</button>
     <button role="tab" data-tab="setup">경매 준비</button>
     <button role="tab" data-tab="stage">경매장</button>
-  </nav></div>
-</header>
+  </nav>
+  <div class="tools">
+    <span class="pill" id="status"><i></i><span>연결 중…</span></span>
+    <div class="skins" role="group" aria-label="테마">
+      <button data-setskin="min">미니멀</button><button data-setskin="light">라이트</button><button data-setskin="esports">중계</button>
+    </div>
+  </div>
+</div></header>
 <main>
 <!-- 선수 명단 -->
 <section id="tab-players"><div class="wrap split">
@@ -246,6 +317,7 @@ const TIERS=['언랭','아이언','브론즈','실버','골드','플래티넘','
 const TC={'언랭':'#9a8f97','아이언':'#6d6a6a','브론즈':'#a8693f','실버':'#9aa8b3','골드':'#d9a93c','플래티넘':'#3fb8a9','에메랄드':'#2ea86b','다이아몬드':'#5b8def','마스터':'#a45be0','그랜드마스터':'#e0484f','챌린저':'#f2c94c'};
 const POS=['탑','정글','미드','원딜','서폿','상관없음'];
 const COLORS=['#ff6b5e','#4aa8ff','#ffc23d','#3ddc97','#b98bff','#ff7ac6','#4fdcdc','#c5d94a'];
+const fmt=n=>Number(n).toLocaleString('ko-KR');
 const num=(v,d)=>{const n=Math.round(Number(v));return Number.isFinite(n)&&n>=0?n:d};
 const tierOf=p=>TIERS.includes(p?.tier)?p.tier:'언랭';
 const posOf=v=>POS.includes(v)?v:'';
@@ -253,13 +325,13 @@ const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.pa
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-const DEF={startBudget:1000,teamSize:5,minInc:10,minBid:0,timerSec:30,extendSec:10,pickMode:'order',teams:null,pool:[],lot:null,results:{},passed:[],log:[]};
+const DEF={startBudget:1000,teamSize:5,minInc:10,minBid:100,timerSec:10,extendSec:5,pickMode:'order',teams:null,pool:[],lot:null,results:{},passed:[],log:[]};
 function mkTeams(n,budget,old){return Array.from({length:n},(_,i)=>old&&old[i]?old[i]:{id:'t'+(i+1),name:(i+1)+'팀',captainId:'',budget})}
 function norm(x){
   const o={...DEF,...(x&&typeof x==='object'?x:{})};
   for(const k of ['startBudget','teamSize','minInc','minBid','timerSec','extendSec'])o[k]=num(o[k],DEF[k]);
   o.teamSize=Math.min(10,Math.max(2,o.teamSize));o.minInc=Math.max(1,o.minInc);
-  o.teams=Array.isArray(o.teams)&&o.teams.length?o.teams.slice(0,8).map((t,i)=>({id:String(t.id||'t'+(i+1)),name:String(t.name||(i+1)+'팀').slice(0,20),captainId:String(t.captainId||''),budget:num(t.budget,o.startBudget)})):mkTeams(4,o.startBudget);
+  o.teams=Array.isArray(o.teams)&&o.teams.length?o.teams.slice(0,8).map((t,i)=>({id:String(t.id||'t'+(i+1)),name:String(t.name||(i+1)+'팀').slice(0,20),captainId:String(t.captainId||''),budget:num(t.budget,o.startBudget)})):mkTeams(2,o.startBudget);
   o.pool=Array.isArray(o.pool)?o.pool.map(String):[];o.passed=Array.isArray(o.passed)?o.passed.map(String):[];
   o.results=o.results&&typeof o.results==='object'?o.results:{};o.log=Array.isArray(o.log)?o.log.slice(-200):[];
   o.lot=o.lot&&o.lot.pid&&o.lot.key?{pid:String(o.lot.pid),key:String(o.lot.key),startedAt:num(o.lot.startedAt,Date.now())}:null;
@@ -382,6 +454,7 @@ function draw(){
   document.body.classList.toggle('ro',!S.canWrite);
   const t=tab();
   for(const b of document.querySelectorAll('nav [data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
+  for(const b of document.querySelectorAll('[data-setskin]'))b.setAttribute('aria-pressed',b.dataset.setskin===document.documentElement.dataset.skin);
   for(const id of ['players','setup','stage'])$('#tab-'+id).classList.toggle('on',id===t);
   drawPlayers();drawSetup();drawStage();
 }
@@ -416,17 +489,17 @@ function drawStage(){
   if(!ls){
     stg.style.removeProperty('--tc');stg.classList.remove('over');
     const pool=s.pool.filter(P),done=Object.keys(s.results).length;
-    box.innerHTML=`<div class="idle"><div class="nm">${pool.length?'다음 선수를 기다리는 중':(done?'경매 끝!':'아직 대기열이 비어 있어요')}</div><p style="margin:0;color:var(--rose)">${pool.length?`대기열 ${pool.length}명 · ‘다음 선수 올리기’를 누르면 시작해요`:(done?(s.passed.filter(P).length?'유찰된 선수가 있어요. 다시 경매하거나 직접 배정하세요.':'팀 보드에서 결과를 확인하고 복사하세요.'):'경매 준비 탭에서 주장과 대기열을 정하세요.')}</p></div>`;
+    box.innerHTML=`<div class="idle"><div class="nm">${pool.length?'다음 선수를 기다리는 중':(done?'경매 끝!':'아직 대기열이 비어 있어요')}</div><p class="muted" style="margin:0">${pool.length?`대기열 ${pool.length}명 · ‘다음 선수 올리기’를 누르면 시작해요`:(done?(s.passed.filter(P).length?'유찰된 선수가 있어요. 다시 경매하거나 직접 배정하세요.':'팀 보드에서 결과를 확인하고 복사하세요.'):'경매 준비 탭에서 주장과 대기열을 정하세요.')}</p></div>`;
     lastHigh='';
   }else{
     const p=P(ls.lot.pid)||{name:'(삭제된 선수)'},h=ls.high,ht=h&&teamOf(h.teamId);
-    const col=ht?tColor(ht.id):'#ffffff';
-    stg.style.setProperty('--tc',col);
+    const col=ht?tColor(ht.id):'';
+    if(col)stg.style.setProperty('--tc',col);else stg.style.removeProperty('--tc');
     const hk=h?ls.lot.key+h.teamId+h.amount:'';
-    box.innerHTML=`<div class="lot"><span class="k">지금 경매 중 · 남은 대기열 ${s.pool.filter(P).length}명</span><div class="nm">${esc(p.name)}</div><div style="color:#f3dbe7">${esc(p.riot||'')}</div><div class="row">${tierTag(p)}${posTags(p)}</div>${p.memo?`<p class="memo">${esc(p.memo)}</p>`:''}</div>
+    box.innerHTML=`<div class="lot"><span class="k">지금 경매 중 · 남은 대기열 ${s.pool.filter(P).length}명</span><div class="nm">${esc(p.name)}</div><div class="riot">${esc(p.riot||'')}</div><div class="row">${tierTag(p)}${posTags(p)}</div>${p.memo?`<p class="memo">${esc(p.memo)}</p>`:''}</div>
     <div class="board"><span class="k">${h?'현재 최고가':'아직 입찰 없음 · 시작가'}</span>
-      <div><div class="big">${h?h.amount:s.minBid}<small>P</small></div><div class="who">${ht?esc(ht.name):'—'}</div></div>
-      <svg class="paddle${hk&&hk!==lastHigh?' bump':''}" viewBox="0 0 120 170" aria-hidden="true"><rect x="52" y="92" width="16" height="76" rx="6" fill="#00000055"/><rect x="50" y="90" width="16" height="76" rx="6" fill="#d9b48a"/><circle cx="58" cy="56" r="52" fill="#00000040"/><circle cx="58" cy="52" r="50" fill="${col}"/><circle cx="58" cy="52" r="38" fill="none" stroke="#ffffff66" stroke-width="3"/><text x="58" y="68" text-anchor="middle" font-family="Black Han Sans" font-size="44" fill="#1b0b18">${ht?tIdx(ht.id)+1:'?'}</text></svg>
+      <div><div class="big">${fmt(h?h.amount:s.minBid)}<small>P</small></div><div class="who">${ht?esc(ht.name):'—'}</div></div>
+      <svg class="paddle${hk&&hk!==lastHigh?' bump':''}" viewBox="0 0 120 170" aria-hidden="true"><rect x="52" y="92" width="16" height="76" rx="6" fill="#00000055"/><rect x="50" y="90" width="16" height="76" rx="6" fill="#d9b48a"/><circle cx="58" cy="56" r="52" fill="#00000040"/><circle cx="58" cy="52" r="50" style="fill:var(--tc,var(--accent))"/><circle cx="58" cy="52" r="38" fill="none" stroke="#ffffff66" stroke-width="3"/><text x="58" y="68" text-anchor="middle" font-size="46" font-weight="700" style="font-family:var(--num)" fill="#07101d">${ht?tIdx(ht.id)+1:'?'}</text></svg>
       <div class="timer"><div class="bar"><b id="tbar"></b></div><div class="ttext" id="ttext"></div></div></div>`;
     lastHigh=hk;
   }
@@ -459,7 +532,7 @@ function drawStage(){
   /* 팀 보드 */
   $('#teamBoard').innerHTML=s.teams.map((t,i)=>{
     const cap=P(t.captainId),ms=members(t),empty=Math.max(0,s.teamSize-headcount(t));
-    return `<div class="team" style="--tc:${COLORS[i%8]}"><header><div class="d">${esc(t.name)}</div><div class="r"><span>남은 포인트</span><span class="d">${left(t)}</span></div></header>
+    return `<div class="team" style="--tc:${COLORS[i%8]}"><header><div class="d">${esc(t.name)}</div><div class="r"><span>남은 포인트</span><span class="d">${fmt(left(t))}</span></div></header>
     <div class="slot cap"><span>${cap?esc(cap.name):'주장 미정'}</span><span>주장</span></div>
     ${ms.map(m=>`<div class="slot"><span>${esc(P(m.pid).name)} <small class="muted">${esc(posOf(P(m.pid).main))}</small></span><span>${m.price}P</span></div>`).join('')}
     ${Array.from({length:Math.max(0,empty-(cap?0:1))},()=>'<div class="slot nil"><span>빈 자리</span><span>—</span></div>').join('')}</div>`}).join('');
@@ -526,6 +599,7 @@ function award(teamId,price){
 document.addEventListener('click',e=>{
   const g=sel=>e.target.closest(sel);let el;
   if(el=g('[data-tab]')){location.hash=el.dataset.tab;return}
+  if(el=g('[data-setskin]')){const k=el.dataset.setskin;document.documentElement.dataset.skin=k;lsSet('auc.skin',k);render();return}
   if(el=g('[data-edit]')){const p=P(el.dataset.edit);if(!p)return;const f=$('#pform');f.id.value=p.id;f.name.value=p.name||'';f.riot.value=p.riot||'';f.tier.value=tierOf(p);f.main.value=posOf(p.main);f.sub.value=posOf(p.sub);f.memo.value=p.memo||'';$('#pformTitle').textContent='선수 수정';f.scrollIntoView({behavior:'smooth',block:'start'});f.name.focus();return}
   if(el=g('[data-del]')){if(arm('del:'+el.dataset.del))removePlayer(el.dataset.del);return}
   if(el=g('[data-bid]')){placeBid(Number(el.dataset.bid));return}
