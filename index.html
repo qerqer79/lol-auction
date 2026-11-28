@@ -175,6 +175,10 @@ html[data-skin=esports] .team header .r,html[data-skin=esports] .team header .r 
 html[data-skin=esports] .team header::before{display:none}
 html[data-skin=esports] .chip,html[data-skin=esports] .tier,html[data-skin=esports] .pos{border-radius:2px}
 
+.toggles{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:16px}
+.toggles label{display:flex;align-items:center;gap:9px;margin:0;font-size:14px;color:var(--ink);cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--accent);cursor:pointer}
+.idle .cd{font-family:var(--num);font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 @media(max-width:860px){.split,.ctl,.stage-in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){nav{order:3;width:100%}nav button{flex:1;padding:9px 6px}.tools{margin-left:auto}}
@@ -234,6 +238,11 @@ html[data-skin=esports] .chip,html[data-skin=esports] .tier,html[data-skin=espor
       <div><label for="sInc">최소 증가폭</label><input id="sInc" type="number" min="1" step="1" data-s="minInc"></div>
       <div><label for="sTimer">입찰 시간(초, 0=없음)</label><input id="sTimer" type="number" min="0" data-s="timerSec"></div>
       <div><label for="sExt">입찰 시 연장(초)</label><input id="sExt" type="number" min="0" data-s="extendSec"></div>
+      <div><label for="sDelay">다음 선수까지(초)</label><input id="sDelay" type="number" min="1" max="30" data-s="nextDelay"></div>
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" data-sb="autoSell"> 시간이 끝나면 자동 낙찰 (입찰 없으면 유찰)</label>
+      <label><input type="checkbox" data-sb="autoNext"> 다음 선수 자동으로 올리기</label>
     </div>
     <p class="muted" style="margin:10px 0 0">시작 포인트를 바꾸면 모든 팀 포인트가 같이 바뀌어요. 팀별로 다르게 주려면 아래 팀 카드에서 고치세요.</p>
   </div>
@@ -284,6 +293,7 @@ html[data-skin=esports] .chip,html[data-skin=esports] .tier,html[data-skin=espor
           <button class="btn" id="passBtn">유찰</button>
           <button class="btn" id="restartBtn">타이머 다시</button>
           <button class="btn" id="undoBtn">되돌리기</button>
+          <button class="btn" id="pauseBtn">일시정지</button>
         </div>
         <label>직접 배정 (디스코드에서 말로 경매할 때)</label>
         <div class="row" style="flex-wrap:nowrap">
@@ -325,7 +335,7 @@ const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.pa
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-const DEF={startBudget:1000,teamSize:5,minInc:10,minBid:100,timerSec:10,extendSec:5,pickMode:'order',teams:null,pool:[],lot:null,results:{},passed:[],log:[]};
+const DEF={startBudget:1000,teamSize:5,minInc:10,minBid:100,timerSec:10,extendSec:5,pickMode:'order',autoSell:true,autoNext:true,nextDelay:3,running:false,lastAt:0,teams:null,pool:[],lot:null,results:{},passed:[],log:[]};
 function mkTeams(n,budget,old){return Array.from({length:n},(_,i)=>old&&old[i]?old[i]:{id:'t'+(i+1),name:(i+1)+'팀',captainId:'',budget})}
 function norm(x){
   const o={...DEF,...(x&&typeof x==='object'?x:{})};
@@ -336,6 +346,8 @@ function norm(x){
   o.results=o.results&&typeof o.results==='object'?o.results:{};o.log=Array.isArray(o.log)?o.log.slice(-200):[];
   o.lot=o.lot&&o.lot.pid&&o.lot.key?{pid:String(o.lot.pid),key:String(o.lot.key),startedAt:num(o.lot.startedAt,Date.now())}:null;
   o.pickMode=o.pickMode==='random'?'random':'order';
+  o.autoSell=o.autoSell!==false;o.autoNext=o.autoNext!==false;o.running=o.running===true;
+  o.nextDelay=Math.min(30,Math.max(1,num(o.nextDelay,3)));o.lastAt=num(o.lastAt,0);
   return o;
 }
 
@@ -380,6 +392,14 @@ let stPending=null,stBusy=false;
 async function flush(){stBusy=true;while(stPending){const v=stPending;stPending=null;try{await F.setDoc(F.doc(fs,'auction','state'),v)}catch(e){wErr(e)}}stBusy=false}
 function saveState(s){S.state=s;syncBids();render();if(local){lsSet('auc.state',s);return}if(!fs)return;stPending=s;if(!stBusy)flush()}
 function mut(fn){if(!S.canWrite){toast('보기 전용이에요');return false}const s=JSON.parse(JSON.stringify(st()));if(fn(s)===false)return false;saveState(norm(s));return true}
+/* 경매 진행(올리기·낙찰·유찰)은 여러 사람이 동시에 눌러도 한 번만 처리되도록 트랜잭션으로 */
+async function tmut(fn){
+  if(!S.canWrite){toast('보기 전용이에요');return false}
+  if(local||!fs)return mut(fn);
+  const ref=F.doc(fs,'auction','state');
+  try{return await F.runTransaction(fs,async tx=>{const snap=await tx.get(ref);const c=JSON.parse(JSON.stringify(norm(snap.exists()?snap.data():null)));if(fn(c)===false)return false;tx.set(ref,norm(c));return true})}
+  catch(e){if(e&&e.code==='permission-denied')wErr(e);return false}
+}
 async function writePlayer(p){S.players={...S.players,[p.id]:p};render();if(local){lsSet('auc.players',S.players);return}try{await F.setDoc(F.doc(fs,'players',p.id),p)}catch(e){wErr(e)}}
 async function removePlayer(id){
   const m={...S.players};delete m[id];S.players=m;
@@ -448,7 +468,17 @@ let armed='',armT=0;function arm(k){if(armed===k){armed='';clearTimeout(armT);re
 let raf=0;function render(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})}
 let defTab='';
 function tab(){const h=location.hash.slice(1);if(['players','setup','stage'].includes(h))return h;if(!defTab&&S.mode!=='loading')defTab=Object.keys(S.players).length?'stage':'players';return defTab||'players'}
+let seenLog=null;
+function announce(){
+  if(S.mode==='loading'){seenLog=null;return}
+  const s=st(),L=s.log.length;
+  if(seenLog!==null&&L>seenLog){const e=s.log[L-1],p=P(e.pid);
+    if(e.t==='sold'){const r=s.results[e.pid],t=r&&teamOf(r.teamId);if(p&&t)toast(`${p.name} → ${t.name} ${fmt(r.price)}P 낙찰!`)}
+    else if(e.t==='pass'&&p)toast(`${p.name} 유찰`)}
+  seenLog=L;
+}
 function draw(){
+  announce();
   const mode={loading:['','연결 중…'],live:['live','실시간 공유 중'],view:['view','관전 모드 · 보기 전용'],local:['local','이 기기에만 저장 중'],slow:['err','연결이 늦어요 · 최신이 아닐 수 있어요'],err:['err','연결이 끊겼어요']}[S.mode];
   $('#status').className='pill '+mode[0];$('#status span').textContent=mode[1];
   document.body.classList.toggle('ro',!S.canWrite);
@@ -468,7 +498,9 @@ function drawPlayers(){
 function drawSetup(){
   const s=st();
   const vals={teamCount:s.teams.length,teamSize:s.teamSize,startBudget:s.startBudget,minBid:s.minBid,minInc:s.minInc,timerSec:s.timerSec,extendSec:s.extendSec};
+  vals.nextDelay=s.nextDelay;
   for(const el of document.querySelectorAll('[data-s]'))setVal(el,vals[el.dataset.s]);
+  for(const el of document.querySelectorAll('[data-sb]'))el.checked=!!s[el.dataset.sb];
   const box=$('#teamSetup');
   if(!box.contains(document.activeElement)){
     const ps=Object.values(S.players).sort(byName);
@@ -489,7 +521,8 @@ function drawStage(){
   if(!ls){
     stg.style.removeProperty('--tc');stg.classList.remove('over');
     const pool=s.pool.filter(P),done=Object.keys(s.results).length;
-    box.innerHTML=`<div class="idle"><div class="nm">${pool.length?'다음 선수를 기다리는 중':(done?'경매 끝!':'아직 대기열이 비어 있어요')}</div><p class="muted" style="margin:0">${pool.length?`대기열 ${pool.length}명 · ‘다음 선수 올리기’를 누르면 시작해요`:(done?(s.passed.filter(P).length?'유찰된 선수가 있어요. 다시 경매하거나 직접 배정하세요.':'팀 보드에서 결과를 확인하고 복사하세요.'):'경매 준비 탭에서 주장과 대기열을 정하세요.')}</p></div>`;
+    const waiting=pool.length&&s.running&&s.autoNext;
+    box.innerHTML=`<div class="idle"><div class="nm">${pool.length?(waiting?'다음 선수 준비 중':(s.running?'다음 선수를 기다리는 중':'경매 시작 전')):(done?'경매 끝!':'아직 대기열이 비어 있어요')}</div><p class="muted" style="margin:0" id="idleMsg">${pool.length?(waiting?'':(s.running?`대기열 ${pool.length}명 · ‘다음 선수 올리기’를 눌러주세요`:`대기열 ${pool.length}명 · ‘경매 시작’을 누르면 끝까지 자동으로 진행돼요`)):(done?(s.passed.filter(P).length?'유찰된 선수가 있어요. 다시 경매하거나 직접 배정하세요.':'팀 보드에서 결과를 확인하고 복사하세요.'):'경매 준비 탭에서 주장과 대기열을 정하세요.')}</p></div>`;
     lastHigh='';
   }else{
     const p=P(ls.lot.pid)||{name:'(삭제된 선수)'},h=ls.high,ht=h&&teamOf(h.teamId);
@@ -521,7 +554,8 @@ function drawStage(){
   /* 진행 패널 */
   const pool=s.pool.filter(P);
   setVal($('#pickMode'),s.pickMode);
-  $('#nextBtn').disabled=!!ls||!pool.length;
+  $('#nextBtn').disabled=!!ls||!pool.length;$('#nextBtn').textContent=s.running?'다음 선수 올리기':'경매 시작';
+  $('#pauseBtn').disabled=!s.running;
   const ht=ls&&ls.high&&teamOf(ls.high.teamId);
   $('#sellBtn').disabled=!ht;$('#sellBtn').textContent=ht?`낙찰 · ${ht.name} ${ls.high.amount}P`:'낙찰';
   $('#passBtn').disabled=!ls;$('#restartBtn').disabled=!ls||!s.timerSec;$('#assignBtn').disabled=!ls;
@@ -546,13 +580,15 @@ function drawStage(){
 let wasOver=null;
 function tick(fromDraw){
   const ls=lotState(),bar=$('#tbar'),tx=$('#ttext');
+  autoStep();
+  if(!ls){const m=$('#idleMsg'),s=st();if(m&&s.running&&s.autoNext&&s.pool.some(P)){const r=Math.max(0,Math.ceil(((s.lastAt||0)+s.nextDelay*1000-Date.now())/1000));m.innerHTML=`<span class="cd">${r}</span>초 뒤 다음 선수가 올라가요 · 대기열 ${s.pool.filter(P).length}명`}}
   if(!ls||!bar){wasOver=null;return}
   const s=st();
   if(!Number.isFinite(ls.end)){bar.style.width='100%';tx.textContent='타이머 없음 · 진행자가 낙찰을 눌러요';return}
   const rem=Math.max(0,ls.end-Date.now()),full=Math.max(s.timerSec,s.extendSec)*1000||1;
   bar.style.width=Math.min(100,rem/full*100)+'%';
   const over=rem<=0;
-  tx.textContent=over?(ls.high?'시간 종료 · 낙찰을 눌러주세요':'시간 종료 · 입찰이 없어요 (유찰 또는 직접 배정)'):`남은 시간 ${Math.ceil(rem/1000)}초`+(s.extendSec?` · 입찰하면 ${s.extendSec}초 연장`:'');
+  tx.textContent=over?(s.autoSell&&s.running?(ls.high?'시간 종료 · 곧 자동 낙찰돼요':'시간 종료 · 입찰이 없어 곧 유찰돼요'):(ls.high?'시간 종료 · 낙찰을 눌러주세요':'시간 종료 · 입찰이 없어요 (유찰 또는 직접 배정)')):`남은 시간 ${Math.ceil(rem/1000)}초`+(s.extendSec?` · 입찰하면 ${s.extendSec}초 연장`:'');
   $('#stage').classList.toggle('over',over);
   if(!fromDraw&&wasOver!==null&&wasOver!==over)render();
   wasOver=over;
@@ -573,25 +609,44 @@ function placeBid(amount){
   if(amount>mx)return say(`최대 ${mx}P까지 가능해요 (남은 자리 최소가를 남겨둬야 해요).`);
   say('');$('#bidAmt').value='';addBid(t.id,amount);
 }
-function nextLot(pid){
-  mut(s=>{
-    if(s.lot)return false;
-    const pool=s.pool.filter(P);
-    if(!pid){if(!pool.length)return false;pid=s.pickMode==='random'?pool[Math.floor(Math.random()*pool.length)]:pool[0]}
-    if(s.pool.includes(pid))s.pool=s.pool.filter(x=>x!==pid);
-    else if(s.passed.includes(pid))s.passed=s.passed.filter(x=>x!==pid);
-    else return false;
-    s.lot={pid,key:pid+'-'+Date.now().toString(36),startedAt:Date.now()};
-  });
+function pickNext(c,pid){
+  if(c.lot)return false;
+  const pool=c.pool.filter(P);
+  if(!pid){if(!pool.length)return false;pid=c.pickMode==='random'?pool[Math.floor(Math.random()*pool.length)]:pool[0]}
+  if(c.pool.includes(pid))c.pool=c.pool.filter(x=>x!==pid);
+  else if(c.passed.includes(pid))c.passed=c.passed.filter(x=>x!==pid);
+  else return false;
+  c.lot={pid,key:pid+'-'+Date.now().toString(36),startedAt:Date.now()};c.running=true;
+}
+function nextLot(pid){return tmut(c=>pickNext(c,pid))}
+function sellTo(c,key,teamId,price){
+  if(!c.lot||c.lot.key!==key)return false;
+  const pid=c.lot.pid;c.results[pid]={teamId,price,order:Date.now()};c.log.push({t:'sold',pid});c.lot=null;c.lastAt=Date.now();
+}
+function passLot(c,key){
+  if(!c.lot||(key&&c.lot.key!==key))return false;
+  const pid=c.lot.pid;c.passed.push(pid);c.log.push({t:'pass',pid});c.lot=null;c.lastAt=Date.now();
 }
 function award(teamId,price){
   const s0=st(),lot=s0.lot,t=teamOf(teamId);if(!lot||!t)return;
   if(headcount(t)>=s0.teamSize)return toast(t.name+'은(는) 인원이 꽉 찼어요');
   if(price>left(t))return toast(`${t.name} 남은 포인트(${left(t)}P)보다 많아요`);
   const key=lot.key;
-  if(mut(s=>{if(!s.lot||s.lot.key!==key)return false;s.results[lot.pid]={teamId,price,order:Date.now()};s.log.push({t:'sold',pid:lot.pid});s.lot=null})){
-    if(local){S.allBids=S.allBids.filter(b=>b.lot!==key);lsSet('auc.bids',S.allBids)}
-    toast(`${(P(lot.pid)||{}).name||''} → ${t.name} ${price}P 낙찰!`);
+  tmut(c=>sellTo(c,key,teamId,price)).then(ok=>{if(ok&&local){S.allBids=S.allBids.filter(b=>b.lot!==key);lsSet('auc.bids',S.allBids)}});
+}
+/* 자동 진행: 시간 끝나면 낙찰/유찰, 잠시 뒤 다음 선수. 여러 화면이 동시에 시도해도 트랜잭션이 한 번만 통과시킴 */
+let autoBusy=false;
+function autoStep(){
+  if(autoBusy||!S.canWrite||S.mode==='loading'||S.mode==='slow')return;
+  const s=st();if(!s.running)return;
+  if(s.lot){
+    if(!s.autoSell||s.timerSec<=0)return;
+    const ls=lotState();if(!ls||Date.now()<ls.end+1500)return;
+    const key=s.lot.key,h=ls.high;autoBusy=true;
+    tmut(c=>h?sellTo(c,key,h.teamId,h.amount):passLot(c,key)).finally(()=>{autoBusy=false});
+  }else{
+    if(!s.autoNext||!s.pool.some(P)||Date.now()<(s.lastAt||0)+s.nextDelay*1000)return;
+    autoBusy=true;tmut(c=>{if(!c.running||!c.autoNext)return false;return pickNext(c)}).finally(()=>{autoBusy=false});
   }
 }
 
@@ -619,12 +674,13 @@ document.addEventListener('click',e=>{
     bidBtn:()=>placeBid(num($('#bidAmt').value,NaN)),
     nextBtn:()=>nextLot(),
     sellBtn:()=>{const ls=lotState();if(ls&&ls.high)award(ls.high.teamId,ls.high.amount)},
-    passBtn:()=>mut(s=>{if(!s.lot)return false;s.passed.push(s.lot.pid);s.log.push({t:'pass',pid:s.lot.pid});s.lot=null}),
+    passBtn:()=>tmut(c=>passLot(c)),
+    pauseBtn:()=>mut(s=>{if(!s.running)return false;s.running=false}),
     restartBtn:()=>mut(s=>{if(!s.lot)return false;s.lot.startedAt=Date.now()}),
-    undoBtn:()=>mut(s=>{const l=s.log.pop();if(!l)return false;if(l.t==='sold')delete s.results[l.pid];else s.passed=s.passed.filter(x=>x!==l.pid);if(s.lot){s.pool.unshift(s.lot.pid);s.lot=null}s.pool=s.pool.filter(x=>x!==l.pid);s.pool.unshift(l.pid)}),
+    undoBtn:()=>tmut(s=>{const l=s.log.pop();if(!l)return false;s.running=false;if(l.t==='sold')delete s.results[l.pid];else s.passed=s.passed.filter(x=>x!==l.pid);if(s.lot){s.pool.unshift(s.lot.pid);s.lot=null}s.pool=s.pool.filter(x=>x!==l.pid);s.pool.unshift(l.pid)}),
     assignBtn:()=>{const v=num($('#asPrice').value,NaN);if(!Number.isFinite(v))return toast('가격을 입력하세요');award($('#asTeam').value,v);$('#asPrice').value=''},
     reauctionBtn:()=>mut(s=>{if(!s.passed.length)return false;s.pool.push(...s.passed);s.passed=[]}),
-    resetBtn:()=>{if(arm('reset'))mut(s=>{const back=[...(s.lot?[s.lot.pid]:[]),...s.pool,...s.passed,...Object.keys(s.results)];s.pool=[...new Set(back)].filter(P);s.passed=[];s.results={};s.log=[];s.lot=null})&&clearBids()},
+    resetBtn:()=>{if(arm('reset'))mut(s=>{const back=[...(s.lot?[s.lot.pid]:[]),...s.pool,...s.passed,...Object.keys(s.results)];s.pool=[...new Set(back)].filter(P);s.passed=[];s.results={};s.log=[];s.lot=null;s.running=false;s.lastAt=0})&&clearBids()},
     copyBtn:()=>{const s=st();const txt='[내전 경매 결과]\n'+s.teams.map(t=>{const c=P(t.captainId);return `${t.name} (주장 ${c?c.name:'미정'}) · 남은 ${left(t)}P\n`+members(t).map(m=>`  - ${P(m.pid).name} ${m.price}P`).join('\n')}).join('\n');const out=$('#copyOut');out.value=txt;
       try{navigator.clipboard.writeText(txt).then(()=>{toast('결과를 복사했어요');out.style.display='none'},()=>{out.style.display='block';out.select();toast('아래 글을 직접 복사하세요')})}catch(err){out.style.display='block';out.select()}}
   };
@@ -633,6 +689,7 @@ document.addEventListener('click',e=>{
 /* 입력 변경 */
 document.addEventListener('change',e=>{
   const el=e.target;
+  if(el.dataset.sb){const k=el.dataset.sb,v=el.checked;mut(s=>{s[k]=v});return}
   if(el.dataset.s){const k=el.dataset.s,v=num(el.value,0);mut(s=>{
     if(k==='teamCount'){const n=Math.min(8,Math.max(2,v));s.teams=mkTeams(n,s.startBudget,s.teams.slice(0,n))}
     else if(k==='startBudget'){s.startBudget=v;s.teams.forEach(t=>t.budget=v)}
