@@ -154,7 +154,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .team header .r .d{font-family:var(--num);font-size:28px;font-weight:800;color:var(--ink);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .slot{display:flex;justify-content:space-between;gap:8px;padding:10px 16px;border-top:1px solid var(--line);font-size:14px}
 .slot span:last-child{white-space:nowrap;font-family:var(--num);font-variant-numeric:tabular-nums;color:var(--mute)}
-.slot.cap{font-weight:700}.slot.nil{color:var(--mute);opacity:.55}
+.slot.cap{font-weight:700}
+/* 팀원 줄: 왼쪽 티어 색 막대 + 은은하게 퍼지는 그라데이션 */
+.slot.tiered{position:relative;padding-left:20px;background:linear-gradient(90deg,color-mix(in srgb,var(--tier) 26%,transparent) 0%,color-mix(in srgb,var(--tier) 9%,transparent) 45%,transparent 85%)}
+.slot.tiered::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tier);box-shadow:0 0 12px color-mix(in srgb,var(--tier) 70%,transparent)}
+html[data-skin=light] .slot.tiered{background:linear-gradient(90deg,color-mix(in srgb,var(--tier) 20%,#fff) 0%,color-mix(in srgb,var(--tier) 6%,#fff) 45%,#fff 85%)}.slot.nil{color:var(--mute);opacity:.55}
 .sec{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:32px 0 12px}
 .sec h2{margin:0;font-size:18px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -586,8 +590,8 @@ function drawStage(){
   const tcard=(t,i)=>{
     const cap=P(t.captainId),ms=members(t),empty=Math.max(0,s.teamSize-headcount(t));
     return `<div class="team${t.id===leadId?' lead':''}" style="--tc:${COLORS[i%8]}"><header>${t.id===leadId?'<span class="lead-tag">최고가</span>':''}<div class="d">${esc(t.name)}</div><div class="r"><span>남은 포인트</span><span class="d">${fmt(left(t))}</span></div></header>
-    <div class="slot cap"><span>${cap?esc(cap.name):'주장 미정'}</span><span>주장</span></div>
-    ${ms.map(m=>`<div class="slot"><span>${esc(P(m.pid).name)} <small class="muted">${esc(posOf(P(m.pid).main))}</small></span><span>${m.price}P</span></div>`).join('')}
+    <div class="slot cap${cap?' tiered':''}"${cap?` style="--tier:${TC[tierOf(cap)]}" title="${tierOf(cap)}"`:''}><span>${cap?esc(cap.name):'주장 미정'}</span><span>주장</span></div>
+    ${ms.map(m=>`<div class="slot tiered" style="--tier:${TC[tierOf(P(m.pid))]}" title="${tierOf(P(m.pid))}"><span>${esc(P(m.pid).name)} <small class="muted">${esc(posOf(P(m.pid).main))}</small></span><span>${m.price}P</span></div>`).join('')}
     ${Array.from({length:Math.max(0,empty-(cap?0:1))},()=>'<div class="slot nil"><span>빈 자리</span><span>—</span></div>').join('')}</div>`};
   const half=Math.ceil(s.teams.length/2);
   $('#teamsL').innerHTML=s.teams.slice(0,half).map((t,i)=>tcard(t,i)).join('');
