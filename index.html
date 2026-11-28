@@ -342,7 +342,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const TIERS=['언랭','아이언','브론즈','실버','골드','플래티넘','에메랄드','다이아몬드','마스터','그랜드마스터','챌린저'];
 const TC={'언랭':'#9a8f97','아이언':'#6d6a6a','브론즈':'#a8693f','실버':'#9aa8b3','골드':'#d9a93c','플래티넘':'#3fb8a9','에메랄드':'#2ea86b','다이아몬드':'#5b8def','마스터':'#a45be0','그랜드마스터':'#e0484f','챌린저':'#f2c94c'};
 const POS=['탑','정글','미드','원딜','서폿','상관없음'];
-const COLORS=['#ff6b5e','#4aa8ff','#ffc23d','#3ddc97','#b98bff','#ff7ac6','#4fdcdc','#c5d94a'];
+/* 1팀 = 블루, 2팀 = 레드 (롤 블루/레드 진영) */
+const COLORS=['#3d8bff','#ff4d5e','#ffc23d','#3ddc97','#b98bff','#ff7ac6','#4fdcdc','#c5d94a'];
 const fmt=n=>Number(n).toLocaleString('ko-KR');
 const num=(v,d)=>{const n=Math.round(Number(v));return Number.isFinite(n)&&n>=0?n:d};
 const tierOf=p=>TIERS.includes(p?.tier)?p.tier:'언랭';
@@ -352,12 +353,13 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 const DEF={startBudget:1000,teamSize:5,minInc:10,minBid:100,timerSec:10,extendSec:5,pickMode:'order',autoSell:true,autoNext:true,nextDelay:3,running:false,lastAt:0,teams:null,pool:[],lot:null,results:{},passed:[],log:[]};
-function mkTeams(n,budget,old){return Array.from({length:n},(_,i)=>old&&old[i]?old[i]:{id:'t'+(i+1),name:(i+1)+'팀',captainId:'',budget})}
+const defName=i=>i===0?'블루팀':i===1?'레드팀':(i+1)+'팀';
+function mkTeams(n,budget,old){return Array.from({length:n},(_,i)=>old&&old[i]?old[i]:{id:'t'+(i+1),name:defName(i),captainId:'',budget})}
 function norm(x){
   const o={...DEF,...(x&&typeof x==='object'?x:{})};
   for(const k of ['startBudget','teamSize','minInc','minBid','timerSec','extendSec'])o[k]=num(o[k],DEF[k]);
   o.teamSize=Math.min(10,Math.max(2,o.teamSize));o.minInc=Math.max(1,o.minInc);
-  o.teams=Array.isArray(o.teams)&&o.teams.length?o.teams.slice(0,8).map((t,i)=>({id:String(t.id||'t'+(i+1)),name:String(t.name||(i+1)+'팀').slice(0,20),captainId:String(t.captainId||''),budget:num(t.budget,o.startBudget)})):mkTeams(2,o.startBudget);
+  o.teams=Array.isArray(o.teams)&&o.teams.length?o.teams.slice(0,8).map((t,i)=>({id:String(t.id||'t'+(i+1)),name:(i<2&&(!t.name||t.name===(i+1)+'팀')?defName(i):String(t.name||defName(i))).slice(0,20),captainId:String(t.captainId||''),budget:num(t.budget,o.startBudget)})):mkTeams(2,o.startBudget);
   o.pool=Array.isArray(o.pool)?o.pool.map(String):[];o.passed=Array.isArray(o.passed)?o.passed.map(String):[];
   o.results=o.results&&typeof o.results==='object'?o.results:{};o.log=Array.isArray(o.log)?o.log.slice(-200):[];
   o.lot=o.lot&&o.lot.pid&&o.lot.key?{pid:String(o.lot.pid),key:String(o.lot.key),startedAt:num(o.lot.startedAt,Date.now())}:null;
@@ -715,7 +717,7 @@ document.addEventListener('change',e=>{
     else if(k==='startBudget'){s.startBudget=v;s.teams.forEach(t=>t.budget=v)}
     else s[k]=v});return}
   if(el.dataset.tf){const i=Number(el.dataset.i),f=el.dataset.tf,v=el.value;el.blur();mut(s=>{const t=s.teams[i];if(!t)return false;
-    if(f==='name')t.name=v.trim().slice(0,20)||(i+1)+'팀';else if(f==='budget')t.budget=num(v,0);else setCaptain(s,i,v)});return}
+    if(f==='name')t.name=v.trim().slice(0,20)||defName(i);else if(f==='budget')t.budget=num(v,0);else setCaptain(s,i,v)});return}
   if(el.id==='myTeam'){lsSet('auc.myTeam',el.value);say('');render();return}
   if(el.id==='pickMode'){mut(s=>{s.pickMode=el.value});return}
   if(el.id==='pPos')render();
