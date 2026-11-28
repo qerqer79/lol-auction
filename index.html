@@ -23,7 +23,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font);-
 
 /* 상단 바 */
 header.appbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.top{max-width:1240px;margin:0 auto;padding:10px max(4vw,16px);display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+.top{max-width:1680px;margin:0 auto;padding:10px max(3vw,16px);display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px}
 .logo{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center;flex:none}
 .logo svg{width:18px;height:18px}
@@ -101,18 +101,26 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .tcard input[data-tf=name]:focus{box-shadow:none;border-color:transparent;border-bottom:1px solid var(--accent);border-radius:0}
 
 /* 경매 무대 */
-.stage{background:var(--stage);padding:24px 0 0}
-.stage-in{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+/* 경매장 배치: PC는 [팀 | 경매 | 팀], 태블릿은 경매 위·팀 아래 2열, 폰은 한 줄 */
+#tab-stage{background:var(--stage)}
+.arena{max-width:1680px;margin:0 auto;padding:20px max(3vw,16px) 0;display:grid;grid-template-columns:clamp(220px,18vw,300px) minmax(0,1fr) clamp(220px,18vw,300px);grid-template-areas:"l c r";gap:16px;align-items:start}
+#teamsL{grid-area:l}#teamsR{grid-area:r}
+.side{display:flex;flex-direction:column;gap:12px}
+.center{grid-area:c;container-type:inline-size;display:flex;flex-direction:column;gap:16px}
+.stage-in{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@container (min-width:660px){.stage-in{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.below{max-width:1680px;padding-inline:max(3vw,16px)}
+.split2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
 .lot,.board{position:relative;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:28px;box-shadow:var(--shadow);min-height:290px;display:flex;flex-direction:column;gap:10px}
 .lot .k,.board .k{font-size:12.5px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:8px}
 .lot .k::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--hot);box-shadow:0 0 0 4px color-mix(in srgb,var(--hot) 22%,transparent);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
-.lot .nm{font-size:clamp(38px,6vw,68px);font-weight:800;line-height:1.04;letter-spacing:-.035em;overflow-wrap:anywhere;margin-top:6px}
+.lot .nm{font-size:clamp(34px,6.5cqi,68px);font-weight:800;line-height:1.04;letter-spacing:-.035em;overflow-wrap:anywhere;margin-top:6px}
 .riot{color:var(--mute);font-size:15px}
 .lot .memo{font-size:15px}
 .board::before{content:"";position:absolute;inset:-40% -30% auto auto;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--tc,var(--accent)) 30%,transparent),transparent);pointer-events:none;transition:background .3s}
 .board>*{position:relative}
-.big{font-family:var(--num);font-size:clamp(60px,9vw,108px);font-weight:800;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:8px}
+.big{font-family:var(--num);font-size:clamp(52px,9.5cqi,108px);font-weight:800;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:8px}
 .big small{font-size:.3em;font-weight:600;letter-spacing:0;color:var(--mute);margin-left:8px}
 .who{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:700;margin-top:10px}
 .who::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--tc,var(--line2))}
@@ -125,7 +133,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .stage.over .bar b{background:var(--hot)}
 .idle{grid-column:1/-1;text-align:center;padding:56px 16px;border:1.5px dashed var(--line2);border-radius:var(--r-lg);background:var(--panel)}
 .idle .nm{font-size:clamp(24px,3.6vw,36px);font-weight:800;letter-spacing:-.03em;margin-bottom:6px}
-.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:28px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@container (min-width:640px){.ctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 8px}
 .msg{min-height:22px;font-size:13.5px;color:var(--hot);margin-top:6px}
 .log{list-style:none;margin:6px 0 0;padding:0;max-height:180px;overflow:auto;font-size:13.5px}
@@ -135,8 +144,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .dot{display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--tc);margin-right:8px}
 
 /* 팀 보드 */
-.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
-.team{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow)}
+.team{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow);transition:border-color .2s,box-shadow .2s}
+.team.lead{border-color:var(--tc);box-shadow:0 0 0 1px var(--tc),0 0 28px color-mix(in srgb,var(--tc) 35%,transparent)}
+.lead-tag{float:right;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--tc);color:#07101d}
 .team header{display:block;position:relative;padding:18px 16px 14px}
 .team header::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tc)}
 .team header .d{font-size:16px;font-weight:700;letter-spacing:-.01em}
@@ -163,7 +173,7 @@ html[data-skin=esports] .card,html[data-skin=esports] .lot,html[data-skin=esport
 html[data-skin=esports] .lot{border-left:4px solid var(--accent);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 10%,var(--panel)),var(--panel) 60%)}
 html[data-skin=esports] .board{background:linear-gradient(135deg,color-mix(in srgb,var(--tc,var(--accent)) 42%,var(--panel)),var(--panel) 72%);border-color:color-mix(in srgb,var(--tc,var(--accent)) 45%,transparent)}
 html[data-skin=esports] .board::before{display:none}
-html[data-skin=esports] .big{font-weight:700;font-size:clamp(68px,10vw,124px);letter-spacing:-.01em}
+html[data-skin=esports] .big{font-weight:700;font-size:clamp(60px,11cqi,124px);letter-spacing:-.01em}
 html[data-skin=esports] .paddle{display:block;position:absolute;right:22px;top:20px;width:92px;height:130px;transform-origin:50% 100%}
 html[data-skin=esports] .paddle.bump{animation:bump .5s ease-out}
 @keyframes bump{30%{transform:translateY(-14px) rotate(-6deg)}100%{transform:none}}
@@ -180,7 +190,9 @@ html[data-skin=esports] .chip,html[data-skin=esports] .tier,html[data-skin=espor
 input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--accent);cursor:pointer}
 .idle .cd{font-family:var(--num);font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
-@media(max-width:860px){.split,.ctl,.stage-in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1100px){.arena{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"c c" "l r"}}
+@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.arena{grid-template-columns:minmax(0,1fr);grid-template-areas:"c" "l" "r"}.split2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){nav{order:3;width:100%}nav button{flex:1;padding:9px 6px}.tools{margin-left:auto}}
 @media(max-width:600px){.f2{grid-template-columns:minmax(0,1fr)}.lot,.board{min-height:0;padding:22px}.skins button{padding:5px 8px}.pill span{display:none}.pill{padding:8px}html[data-skin=esports] .paddle{width:64px;height:90px;right:14px}}
 </style>
@@ -248,11 +260,11 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;acce
   </div>
   <div class="sec"><h2>팀과 주장</h2><span class="muted">선수를 팀 카드 위로 끌어다 놓거나 목록에서 고르세요</span></div>
   <div class="tgrid" id="teamSetup"></div>
-  <div class="split" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+  <div class="split2">
     <div>
       <div class="sec" style="margin-top:0"><h2>남은 선수</h2><button class="btn sm w" id="fillPool">전부 넣기</button></div>
       <div class="chips" id="avail" data-drop="avail"></div>
-      <p class="muted">클릭하거나 오른쪽으로 끌어다 놓으면 대기열에 들어가요.</p>
+      <p class="muted">클릭하거나 대기열 칸으로 끌어다 놓으면 들어가요.</p>
     </div>
     <div>
       <div class="sec" style="margin-top:0"><h2>경매 대기열 <span id="poolCount" class="muted"></span></h2>
@@ -266,9 +278,11 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;acce
 
 <!-- 경매장 -->
 <section id="tab-stage">
-  <div class="stage" id="stage"><div class="stage-in" id="stageIn"></div></div>
-  <div class="wrap">
-    <div class="ctl">
+  <div class="arena">
+    <aside class="side" id="teamsL" aria-label="팀 보드"></aside>
+    <div class="center">
+      <div class="stage" id="stage"><div class="stage-in" id="stageIn"></div></div>
+      <div class="ctl">
       <div class="card w">
         <h2>입찰</h2>
         <label for="myTeam">우리 팀 (주장이면 자기 팀을 고르세요)</label>
@@ -303,13 +317,15 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;acce
         </div>
         <div class="row" style="margin-top:16px;justify-content:space-between">
           <span class="muted" id="resetInfo"></span>
-          <button class="btn sm" id="resetBtn">경매 처음부터</button>
+          <div class="row"><button class="btn sm" id="copyBtn">결과 복사</button><button class="btn sm" id="resetBtn">경매 처음부터</button></div>
         </div>
+        <textarea id="copyOut" readonly aria-label="결과 텍스트"></textarea>
+      </div>
       </div>
     </div>
-    <div class="sec"><h2>팀 보드</h2><button class="btn sm" id="copyBtn">결과 복사</button></div>
-    <textarea id="copyOut" readonly aria-label="결과 텍스트"></textarea>
-    <div class="teams" id="teamBoard"></div>
+    <aside class="side" id="teamsR" aria-label="팀 보드"></aside>
+  </div>
+  <div class="wrap below">
     <div class="sec"><h2>대기열 <span class="muted" id="qCount"></span></h2><span class="muted w">선수를 누르면 바로 무대에 올려요</span></div>
     <div class="chips" id="queue"></div>
     <div class="sec"><h2>유찰 <span class="muted" id="pCountPass"></span></h2><button class="btn sm w" id="reauctionBtn">유찰 선수 다시 경매</button></div>
@@ -564,12 +580,16 @@ function drawStage(){
   const rb=$('#resetBtn');rb.textContent=armed==='reset'?'정말 처음부터?':'경매 처음부터';rb.classList.toggle('hot',armed==='reset');
   $('#resetInfo').textContent=`낙찰 ${Object.keys(s.results).filter(P).length}명 · 유찰 ${s.passed.filter(P).length}명`;
   /* 팀 보드 */
-  $('#teamBoard').innerHTML=s.teams.map((t,i)=>{
+  const leadId=ls&&ls.high?ls.high.teamId:'';
+  const tcard=(t,i)=>{
     const cap=P(t.captainId),ms=members(t),empty=Math.max(0,s.teamSize-headcount(t));
-    return `<div class="team" style="--tc:${COLORS[i%8]}"><header><div class="d">${esc(t.name)}</div><div class="r"><span>남은 포인트</span><span class="d">${fmt(left(t))}</span></div></header>
+    return `<div class="team${t.id===leadId?' lead':''}" style="--tc:${COLORS[i%8]}"><header>${t.id===leadId?'<span class="lead-tag">최고가</span>':''}<div class="d">${esc(t.name)}</div><div class="r"><span>남은 포인트</span><span class="d">${fmt(left(t))}</span></div></header>
     <div class="slot cap"><span>${cap?esc(cap.name):'주장 미정'}</span><span>주장</span></div>
     ${ms.map(m=>`<div class="slot"><span>${esc(P(m.pid).name)} <small class="muted">${esc(posOf(P(m.pid).main))}</small></span><span>${m.price}P</span></div>`).join('')}
-    ${Array.from({length:Math.max(0,empty-(cap?0:1))},()=>'<div class="slot nil"><span>빈 자리</span><span>—</span></div>').join('')}</div>`}).join('');
+    ${Array.from({length:Math.max(0,empty-(cap?0:1))},()=>'<div class="slot nil"><span>빈 자리</span><span>—</span></div>').join('')}</div>`};
+  const half=Math.ceil(s.teams.length/2);
+  $('#teamsL').innerHTML=s.teams.slice(0,half).map((t,i)=>tcard(t,i)).join('');
+  $('#teamsR').innerHTML=s.teams.slice(half).map((t,i)=>tcard(t,i+half)).join('');
   $('#qCount').textContent=pool.length+'명';
   $('#queue').innerHTML=pool.length?pool.map((id,i)=>chip(id,`<span class="n">${i+1}</span>`)).join(''):'<span class="empty">비어 있어요.</span>';
   const pas=s.passed.filter(P);
