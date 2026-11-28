@@ -187,6 +187,7 @@ html[data-skin=esports] nav button[aria-selected=true]{background:var(--accent);
 html[data-skin=esports] .team header{background:var(--tc);color:#07101d}
 html[data-skin=esports] .team header .r,html[data-skin=esports] .team header .r .d{color:#07101d}
 html[data-skin=esports] .team header::before{display:none}
+html[data-skin=esports] .lead-tag{background:#07101d;color:var(--tc)}
 html[data-skin=esports] .chip,html[data-skin=esports] .tier,html[data-skin=esports] .pos{border-radius:2px}
 
 .toggles{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:16px}
@@ -567,7 +568,9 @@ function drawStage(){
   const need=ls?(ls.high?ls.high.amount+s.minInc:s.minBid):s.minBid;
   $('#myInfo').textContent=mt?`남은 ${left(mt)}P · 이번 최대 ${Math.max(0,maxBid(mt))}P · ${headcount(mt)}/${s.teamSize}명`:'팀을 고르면 남은 포인트가 보여요.';
   const steps=[s.minInc,s.minInc*5,s.minInc*10];
-  const qh=steps.map((v,i)=>`<button class="btn" data-bid="${i?need-s.minInc+v:need}">${i?'+'+v:need+'P'}</button>`).join('');
+  /* +버튼 기준: 입찰이 있으면 현재 최고가, 없으면 최소 시작가 */
+  const base=ls&&ls.high?ls.high.amount:s.minBid;
+  const qh=steps.map((v,i)=>`<button class="btn" data-bid="${i?base+v:need}">${i?'+'+v:need+'P'}</button>`).join('');
   const qb=$('#quick');if(qb.dataset.h!==qh){qb.innerHTML=qh;qb.dataset.h=qh}
   const canBid=!!(ls&&mt&&!expired&&maxBid(mt)>=need);
   for(const b of qb.querySelectorAll('button'))b.disabled=!canBid||Number(b.dataset.bid)>maxBid(mt);
