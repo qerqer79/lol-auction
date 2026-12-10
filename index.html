@@ -300,7 +300,7 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;acce
       <div><label for="sMin">최소 시작가</label><input id="sMin" type="number" min="0" step="5" data-s="minBid"></div>
       <div><label for="sInc">최소 증가폭</label><input id="sInc" type="number" min="1" step="1" data-s="minInc"></div>
       <div><label for="sTimer">입찰 시간(초, 0=없음)</label><input id="sTimer" type="number" min="0" data-s="timerSec"></div>
-      <div><label for="sExt">입찰 시 연장(초)</label><input id="sExt" type="number" min="0" data-s="extendSec"></div>
+      <div><label for="sExt">입찰하면 최소 몇 초로(초)</label><input id="sExt" type="number" min="0" data-s="extendSec"></div>
       <div><label for="sDelay">다음 선수까지(초)</label><input id="sDelay" type="number" min="1" max="30" data-s="nextDelay"></div>
     </div>
     <div class="toggles">
@@ -402,6 +402,9 @@ const tierOf=p=>TIERS.includes(p?.tier)?p.tier:'언랭';
 const posOf=v=>POS.includes(v)?v:'';
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+/* 모든 화면이 같은 시계를 쓰도록: Firebase 서버 시각과의 차이를 재서 보정 */
+let clockOff=0,clockReady=false;
+const now=()=>Date.now()+clockOff;
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 const DEF={startBudget:1000,teamSize:5,minInc:10,minBid:100,timerSec:10,extendSec:5,pickMode:'order',autoSell:true,autoNext:true,nextDelay:3,running:false,lastAt:0,teams:null,pool:[],lot:null,results:{},passed:[],log:[]};
@@ -414,7 +417,7 @@ function norm(x){
   o.teams=Array.isArray(o.teams)&&o.teams.length?o.teams.slice(0,8).map((t,i)=>({id:String(t.id||'t'+(i+1)),name:(i<2&&(!t.name||t.name===(i+1)+'팀')?defName(i):String(t.name||defName(i))).slice(0,20),captainId:String(t.captainId||''),budget:num(t.budget,o.startBudget)})):mkTeams(2,o.startBudget);
   o.pool=Array.isArray(o.pool)?o.pool.map(String):[];o.passed=Array.isArray(o.passed)?o.passed.map(String):[];
   o.results=o.results&&typeof o.results==='object'?o.results:{};o.log=Array.isArray(o.log)?o.log.slice(-200):[];
-  o.lot=o.lot&&o.lot.pid&&o.lot.key?{pid:String(o.lot.pid),key:String(o.lot.key),startedAt:num(o.lot.startedAt,Date.now())}:null;
+  o.lot=o.lot&&o.lot.pid&&o.lot.key?{pid:String(o.lot.pid),key:String(o.lot.key),startedAt:num(o.lot.startedAt,now())}:null;
   o.pickMode=o.pickMode==='random'?'random':'order';
   o.autoSell=o.autoSell!==false;o.autoNext=o.autoNext!==false;o.running=o.running===true;
   o.nextDelay=Math.min(30,Math.max(1,num(o.nextDelay,3)));o.lastAt=num(o.lastAt,0);
@@ -437,7 +440,7 @@ const S={players:{},state:null,bids:[],allBids:[],mode:'loading',canWrite:true};
 let F=null,fs=null,local=false;
 const st=()=>S.state||(S.state=norm(null));
 
-function goLocal(){local=true;fs=null;S.mode='local';S.players=lsGet('auc.players',{});S.state=norm(lsGet('auc.state',null));S.allBids=lsGet('auc.bids',[]);syncBids();render()}
+function goLocal(){local=true;fs=null;clockOff=0;clockReady=true;S.mode='local';S.players=lsGet('auc.players',{});S.state=norm(lsGet('auc.state',null));S.allBids=lsGet('auc.bids',[]);syncBids();render()}
 function onErr(e){if(e&&e.code==='permission-denied'){S.canWrite=false;S.mode='view'}else S.mode='err';render()}
 function wErr(e){
   const c=e&&e.code;
@@ -454,9 +457,23 @@ async function init(){
     const [A,FS]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-firestore.js')]);
     F=FS;fs=FS.getFirestore(A.initializeApp(firebaseConfig));
   }catch(e){clearTimeout(slow);goLocal();toast('Firebase에 연결하지 못해서 이 기기에만 저장해요');return}
+  syncClock();setInterval(syncClock,5*60*1000);
   let ok=0,r1=false,r2=false;const ready=()=>{if(++ok===2){clearTimeout(slow);S.mode='live';render()}};
   F.onSnapshot(F.collection(fs,'players'),snap=>{const m={};for(const d of snap.docs){const v=d.data();if(v)m[d.id]={...v,id:d.id}}S.players=m;if(!snap.metadata.fromCache&&!r1){r1=true;ready()}render()},onErr);
   F.onSnapshot(F.doc(fs,'auction','state'),snap=>{S.state=norm(snap.exists()?snap.data():null);syncBids();if(!snap.metadata.fromCache&&!r2){r2=true;ready()}render()},onErr);
+}
+async function syncClock(){
+  let best=null;
+  for(let i=0;i<3;i++){
+    const ref=F.doc(fs,'auction','clock_'+Math.random().toString(36).slice(2,10));
+    try{
+      const t0=Date.now();await F.setDoc(ref,{t:F.serverTimestamp()});const t1=Date.now();
+      const snap=await F.getDocFromServer(ref);F.deleteDoc(ref).catch(()=>{});
+      const ts=snap.get('t');if(ts&&ts.toMillis){const rtt=t1-t0,off=ts.toMillis()-(t0+t1)/2;if(!best||rtt<best.rtt)best={rtt,off}}
+    }catch(e){}
+  }
+  if(best)clockOff=Math.round(best.off);
+  clockReady=true;render();
 }
 let stPending=null,stBusy=false;
 async function flush(){stBusy=true;while(stPending){const v=stPending;stPending=null;try{await F.setDoc(F.doc(fs,'auction','state'),v)}catch(e){wErr(e)}}stBusy=false}
@@ -488,7 +505,7 @@ function syncBids(){
 }
 async function addBid(teamId,amount){
   const lot=st().lot;if(!lot)return;
-  const b={lot:lot.key,teamId,amount,at:Date.now()};
+  const b={lot:lot.key,teamId,amount,at:now()};
   if(local){S.allBids.push(b);lsSet('auc.bids',S.allBids);syncBids();render();return}
   S.bids=[...S.bids,b];render();
   try{await F.addDoc(F.collection(fs,'bids'),b)}catch(e){S.bids=S.bids.filter(x=>x!==b);wErr(e)}
@@ -568,15 +585,16 @@ const headcount=t=>(t.captainId&&P(t.captainId)?1:0)+members(t).length;
 function maxBid(t){const s=st(),slots=s.teamSize-headcount(t);if(slots<=0)return -1;return left(t)-(slots-1)*s.minBid}
 function lotState(){
   const s=st(),lot=s.lot;if(!lot)return null;
-  let end=s.timerSec>0?lot.startedAt+s.timerSec*1000:Infinity,high=null;const acc=[];
+  let end=s.timerSec>0?lot.startedAt+s.timerSec*1000:Infinity,seg=lot.startedAt,high=null;const acc=[];
   const list=S.bids.filter(b=>b&&typeof b.amount==='number'&&typeof b.at==='number').sort((a,b)=>a.at-b.at);
   for(const b of list){
     const t=teamOf(b.teamId);if(!t||b.at>end)continue;
     const need=high?high.amount+s.minInc:s.minBid;
     if(b.amount<need||b.amount>maxBid(t))continue;
-    high=b;acc.push(b);if(s.timerSec>0)end=Math.max(end,b.at+s.extendSec*1000);
+    high=b;acc.push(b);
+    if(s.timerSec>0){const e2=b.at+s.extendSec*1000;if(e2>end){end=e2;seg=b.at}}
   }
-  return {lot,high,acc,end};
+  return {lot,high,acc,end,seg};
 }
 const isFree=(s,id)=>!s.teams.some(t=>t.captainId===id)&&!s.pool.includes(id)&&!s.passed.includes(id)&&!s.results[id]&&!(s.lot&&s.lot.pid===id);
 const byName=(a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ko');
@@ -668,7 +686,7 @@ function drawStage(){
   const my=lsGet('auc.myTeam','');
   opts($('#myTeam'),[['','팀 선택']].concat(s.teams.map(t=>[t.id,t.name+(t.captainId&&P(t.captainId)?' ('+P(t.captainId).name+')':'')])),my);
   const mt=teamOf($('#myTeam').value);
-  const expired=ls&&Date.now()>ls.end;
+  const expired=ls&&now()>ls.end;
   const need=ls?(ls.high?ls.high.amount+s.minInc:s.minBid):s.minBid;
   $('#myInfo').textContent=mt?`남은 ${left(mt)}P · 이번 최대 ${Math.max(0,maxBid(mt))}P · ${headcount(mt)}/${s.teamSize}명`:'팀을 고르면 남은 포인트가 보여요.';
   const steps=[s.minInc,s.minInc*5,s.minInc*10];
@@ -714,14 +732,14 @@ let wasOver=null;
 function tick(fromDraw){
   const ls=lotState(),bar=$('#tbar'),tx=$('#ttext');
   autoStep();
-  if(!ls){const m=$('#idleMsg'),s=st();if(m&&s.running&&s.autoNext&&s.pool.some(P)){const r=Math.max(0,Math.ceil(((s.lastAt||0)+s.nextDelay*1000-Date.now())/1000));m.innerHTML=`<span class="cd">${r}</span>초 뒤 다음 선수가 올라가요 · 대기열 ${s.pool.filter(P).length}명`}}
+  if(!ls){const m=$('#idleMsg'),s=st();if(m&&s.running&&s.autoNext&&s.pool.some(P)){const r=Math.max(0,Math.ceil(((s.lastAt||0)+s.nextDelay*1000-now())/1000));m.innerHTML=`<span class="cd">${r}</span>초 뒤 다음 선수가 올라가요 · 대기열 ${s.pool.filter(P).length}명`}}
   if(!ls||!bar){wasOver=null;return}
   const s=st();
   if(!Number.isFinite(ls.end)){bar.style.width='100%';tx.textContent='타이머 없음 · 진행자가 낙찰을 눌러요';return}
-  const rem=Math.max(0,ls.end-Date.now()),full=Math.max(s.timerSec,s.extendSec)*1000||1;
+  const t=now(),rem=Math.max(0,ls.end-t),full=Math.max(1000,ls.end-ls.seg);
   bar.style.width=Math.min(100,rem/full*100)+'%';
   const over=rem<=0;
-  tx.textContent=over?(s.autoSell&&s.running?(ls.high?'시간 종료 · 곧 자동 낙찰돼요':'시간 종료 · 입찰이 없어 곧 유찰돼요'):(ls.high?'시간 종료 · 낙찰을 눌러주세요':'시간 종료 · 입찰이 없어요 (유찰 또는 직접 배정)')):`남은 시간 ${Math.ceil(rem/1000)}초`+(s.extendSec?` · 입찰하면 ${s.extendSec}초 연장`:'');
+  tx.textContent=over?(s.autoSell&&s.running?(ls.high?'시간 종료 · 곧 자동 낙찰돼요':'시간 종료 · 입찰이 없어 곧 유찰돼요'):(ls.high?'시간 종료 · 낙찰을 눌러주세요':'시간 종료 · 입찰이 없어요 (유찰 또는 직접 배정)')):`남은 시간 ${Math.ceil(rem/1000)}초`+(s.extendSec?` · 입찰하면 최소 ${s.extendSec}초로 다시 늘어나요`:'');
   $('#stage').classList.toggle('over',over);
   if(!fromDraw&&wasOver!==null&&wasOver!==over)render();
   wasOver=over;
@@ -734,7 +752,8 @@ function placeBid(amount){
   const s=st(),ls=lotState(),t=teamOf($('#myTeam').value);
   if(!ls)return say('지금 경매 중인 선수가 없어요.');
   if(!t)return say('먼저 우리 팀을 골라주세요.');
-  if(Date.now()>ls.end)return say('시간이 끝났어요.');
+  if(!clockReady)return say('시계를 맞추는 중이에요. 잠시 후 다시 눌러주세요.');
+  if(now()>ls.end)return say('시간이 끝났어요.');
   if(ls.high&&ls.high.teamId===t.id)return say('이미 우리 팀이 최고가예요.');
   const need=ls.high?ls.high.amount+s.minInc:s.minBid,mx=maxBid(t);
   if(mx<0)return say('팀 인원이 꽉 찼어요.');
@@ -749,16 +768,16 @@ function pickNext(c,pid){
   if(c.pool.includes(pid))c.pool=c.pool.filter(x=>x!==pid);
   else if(c.passed.includes(pid))c.passed=c.passed.filter(x=>x!==pid);
   else return false;
-  c.lot={pid,key:pid+'-'+Date.now().toString(36),startedAt:Date.now()};c.running=true;
+  c.lot={pid,key:pid+'-'+Date.now().toString(36),startedAt:now()};c.running=true;
 }
 function nextLot(pid){return tmut(c=>pickNext(c,pid))}
 function sellTo(c,key,teamId,price){
   if(!c.lot||c.lot.key!==key)return false;
-  const pid=c.lot.pid;c.results[pid]={teamId,price,order:Date.now()};c.log.push({t:'sold',pid});c.lot=null;c.lastAt=Date.now();
+  const pid=c.lot.pid;c.results[pid]={teamId,price,order:now()};c.log.push({t:'sold',pid});c.lot=null;c.lastAt=now();
 }
 function passLot(c,key){
   if(!c.lot||(key&&c.lot.key!==key))return false;
-  const pid=c.lot.pid;c.passed.push(pid);c.log.push({t:'pass',pid});c.lot=null;c.lastAt=Date.now();
+  const pid=c.lot.pid;c.passed.push(pid);c.log.push({t:'pass',pid});c.lot=null;c.lastAt=now();
 }
 function award(teamId,price){
   const s0=st(),lot=s0.lot,t=teamOf(teamId);if(!lot||!t)return;
@@ -770,15 +789,15 @@ function award(teamId,price){
 /* 자동 진행: 시간 끝나면 낙찰/유찰, 잠시 뒤 다음 선수. 여러 화면이 동시에 시도해도 트랜잭션이 한 번만 통과시킴 */
 let autoBusy=false;
 function autoStep(){
-  if(autoBusy||!S.canWrite||S.mode==='loading'||S.mode==='slow')return;
+  if(autoBusy||!clockReady||!S.canWrite||S.mode==='loading'||S.mode==='slow')return;
   const s=st();if(!s.running)return;
   if(s.lot){
     if(!s.autoSell||s.timerSec<=0)return;
-    const ls=lotState();if(!ls||Date.now()<ls.end+1500)return;
+    const ls=lotState();if(!ls||now()<ls.end+1500)return;
     const key=s.lot.key,h=ls.high;autoBusy=true;
     tmut(c=>h?sellTo(c,key,h.teamId,h.amount):passLot(c,key)).finally(()=>{autoBusy=false});
   }else{
-    if(!s.autoNext||!s.pool.some(P)||Date.now()<(s.lastAt||0)+s.nextDelay*1000)return;
+    if(!s.autoNext||!s.pool.some(P)||now()<(s.lastAt||0)+s.nextDelay*1000)return;
     autoBusy=true;tmut(c=>{if(!c.running||!c.autoNext)return false;return pickNext(c)}).finally(()=>{autoBusy=false});
   }
 }
@@ -813,7 +832,7 @@ document.addEventListener('click',e=>{
     sellBtn:()=>{const ls=lotState();if(ls&&ls.high)award(ls.high.teamId,ls.high.amount)},
     passBtn:()=>tmut(c=>passLot(c)),
     pauseBtn:()=>mut(s=>{if(!s.running)return false;s.running=false}),
-    restartBtn:()=>mut(s=>{if(!s.lot)return false;s.lot.startedAt=Date.now()}),
+    restartBtn:()=>mut(s=>{if(!s.lot)return false;s.lot.startedAt=now()}),
     undoBtn:()=>tmut(s=>{const l=s.log.pop();if(!l)return false;s.running=false;if(l.t==='sold')delete s.results[l.pid];else s.passed=s.passed.filter(x=>x!==l.pid);if(s.lot){s.pool.unshift(s.lot.pid);s.lot=null}s.pool=s.pool.filter(x=>x!==l.pid);s.pool.unshift(l.pid)}),
     assignBtn:()=>{const v=num($('#asPrice').value,NaN);if(!Number.isFinite(v))return toast('가격을 입력하세요');award($('#asTeam').value,v);$('#asPrice').value=''},
     reauctionBtn:()=>mut(s=>{if(!s.passed.length)return false;s.pool.push(...s.passed);s.passed=[]}),
