@@ -417,7 +417,7 @@ function norm(x){
   o.teams=Array.isArray(o.teams)&&o.teams.length?o.teams.slice(0,8).map((t,i)=>({id:String(t.id||'t'+(i+1)),name:(i<2&&(!t.name||t.name===(i+1)+'팀')?defName(i):String(t.name||defName(i))).slice(0,20),captainId:String(t.captainId||''),budget:num(t.budget,o.startBudget)})):mkTeams(2,o.startBudget);
   o.pool=Array.isArray(o.pool)?o.pool.map(String):[];o.passed=Array.isArray(o.passed)?o.passed.map(String):[];
   o.results=o.results&&typeof o.results==='object'?o.results:{};o.log=Array.isArray(o.log)?o.log.slice(-200):[];
-  o.lot=o.lot&&o.lot.pid&&o.lot.key?{pid:String(o.lot.pid),key:String(o.lot.key),startedAt:num(o.lot.startedAt,now())}:null;
+  o.lot=o.lot&&o.lot.pid&&o.lot.key?{pid:String(o.lot.pid),key:String(o.lot.key),startedAt:num(o.lot.startedAt,now()),minBid:num(o.lot.minBid,o.minBid),re:o.lot.re===true}:null;
   o.pickMode=o.pickMode==='random'?'random':'order';
   o.autoSell=o.autoSell!==false;o.autoNext=o.autoNext!==false;o.running=o.running===true;
   o.nextDelay=Math.min(30,Math.max(1,num(o.nextDelay,3)));o.lastAt=num(o.lastAt,0);
@@ -582,14 +582,16 @@ function members(t){return Object.entries(st().results).filter(([pid,r])=>r&&r.t
 const spent=t=>members(t).reduce((a,m)=>a+m.price,0);
 const left=t=>num(t.budget,0)-spent(t);
 const headcount=t=>(t.captainId&&P(t.captainId)?1:0)+members(t).length;
-function maxBid(t){const s=st(),slots=s.teamSize-headcount(t);if(slots<=0)return -1;return left(t)-(slots-1)*s.minBid}
+/* 남은 자리만큼 포인트를 남길 필요 없음: 못 산 자리는 유찰 선수 0P 재경매로 채움 */
+function maxBid(t){const s=st(),slots=s.teamSize-headcount(t);if(slots<=0)return -1;return left(t)}
+const lotMin=()=>{const l=st().lot;return l&&typeof l.minBid==='number'?l.minBid:st().minBid};
 function lotState(){
   const s=st(),lot=s.lot;if(!lot)return null;
   let end=s.timerSec>0?lot.startedAt+s.timerSec*1000:Infinity,seg=lot.startedAt,high=null;const acc=[];
   const list=S.bids.filter(b=>b&&typeof b.amount==='number'&&typeof b.at==='number').sort((a,b)=>a.at-b.at);
   for(const b of list){
     const t=teamOf(b.teamId);if(!t||b.at>end)continue;
-    const need=high?high.amount+s.minInc:s.minBid;
+    const need=high?high.amount+s.minInc:lot.minBid;
     if(b.amount<need||b.amount>maxBid(t))continue;
     high=b;acc.push(b);
     if(s.timerSec>0){const e2=b.at+s.extendSec*1000;if(e2>end){end=e2;seg=b.at}}
@@ -674,9 +676,9 @@ function drawStage(){
     if(col)stg.style.setProperty('--tc',col);else stg.style.removeProperty('--tc');
     const hk=h?ls.lot.key+h.teamId+h.amount:'';
     const c0=champsOf(p)[0];
-    box.innerHTML=`<div class="lot tiered" style="--tier:${TC[tierOf(p)]}">${c0?`<img class="hero" src="${chLoad(c0)}" alt="" aria-hidden="true">`:''}<span class="k">지금 경매 중 · 남은 대기열 ${s.pool.filter(P).length}명</span><div class="nm">${esc(p.name)}</div><div class="riot">${esc(p.riot||'')}</div><div class="row">${tierTag(p)}${posTags(p)}</div>${champRow(p,'lg')}${p.memo?`<p class="memo">${esc(p.memo)}</p>`:''}</div>
-    <div class="board"><span class="k">${h?'현재 최고가':'아직 입찰 없음 · 시작가'}</span>
-      <div><div class="big">${fmt(h?h.amount:s.minBid)}<small>P</small></div><div class="who">${ht?esc(ht.name):'—'}</div></div>
+    box.innerHTML=`<div class="lot tiered" style="--tier:${TC[tierOf(p)]}">${c0?`<img class="hero" src="${chLoad(c0)}" alt="" aria-hidden="true">`:''}<span class="k">${ls.lot.re?'유찰 선수 재경매 · 0P부터':'지금 경매 중'} · 남은 대기열 ${s.pool.filter(P).length}명</span><div class="nm">${esc(p.name)}</div><div class="riot">${esc(p.riot||'')}</div><div class="row">${tierTag(p)}${posTags(p)}</div>${champRow(p,'lg')}${p.memo?`<p class="memo">${esc(p.memo)}</p>`:''}</div>
+    <div class="board"><span class="k">${h?'현재 최고가':(ls.lot.re?'아직 입찰 없음 · 재경매 시작가':'아직 입찰 없음 · 시작가')}</span>
+      <div><div class="big">${fmt(h?h.amount:lotMin())}<small>P</small></div><div class="who">${ht?esc(ht.name):'—'}</div></div>
       <svg class="paddle${hk&&hk!==lastHigh?' bump':''}" viewBox="0 0 120 170" aria-hidden="true"><rect x="52" y="92" width="16" height="76" rx="6" fill="#00000055"/><rect x="50" y="90" width="16" height="76" rx="6" fill="#d9b48a"/><circle cx="58" cy="56" r="52" fill="#00000040"/><circle cx="58" cy="52" r="50" style="fill:var(--tc,var(--accent))"/><circle cx="58" cy="52" r="38" fill="none" stroke="#ffffff66" stroke-width="3"/><text x="58" y="68" text-anchor="middle" font-size="46" font-weight="700" style="font-family:var(--num)" fill="#07101d">${ht?tIdx(ht.id)+1:'?'}</text></svg>
       <div class="timer"><div class="bar"><b id="tbar"></b></div><div class="ttext" id="ttext"></div></div></div>`;
     lastHigh=hk;
@@ -687,11 +689,11 @@ function drawStage(){
   opts($('#myTeam'),[['','팀 선택']].concat(s.teams.map(t=>[t.id,t.name+(t.captainId&&P(t.captainId)?' ('+P(t.captainId).name+')':'')])),my);
   const mt=teamOf($('#myTeam').value);
   const expired=ls&&now()>ls.end;
-  const need=ls?(ls.high?ls.high.amount+s.minInc:s.minBid):s.minBid;
+  const need=ls?(ls.high?ls.high.amount+s.minInc:lotMin()):s.minBid;
   $('#myInfo').textContent=mt?`남은 ${left(mt)}P · 이번 최대 ${Math.max(0,maxBid(mt))}P · ${headcount(mt)}/${s.teamSize}명`:'팀을 고르면 남은 포인트가 보여요.';
   const steps=[s.minInc,s.minInc*5,s.minInc*10];
   /* +버튼 기준: 입찰이 있으면 현재 최고가, 없으면 최소 시작가 */
-  const base=ls&&ls.high?ls.high.amount:s.minBid;
+  const base=ls&&ls.high?ls.high.amount:lotMin();
   const qh=steps.map((v,i)=>`<button class="btn" data-bid="${i?base+v:need}">${i?'+'+v:need+'P'}</button>`).join('');
   const qb=$('#quick');if(qb.dataset.h!==qh){qb.innerHTML=qh;qb.dataset.h=qh}
   const canBid=!!(ls&&mt&&!expired&&maxBid(mt)>=need);
@@ -755,10 +757,10 @@ function placeBid(amount){
   if(!clockReady)return say('시계를 맞추는 중이에요. 잠시 후 다시 눌러주세요.');
   if(now()>ls.end)return say('시간이 끝났어요.');
   if(ls.high&&ls.high.teamId===t.id)return say('이미 우리 팀이 최고가예요.');
-  const need=ls.high?ls.high.amount+s.minInc:s.minBid,mx=maxBid(t);
+  const need=ls.high?ls.high.amount+s.minInc:lotMin(),mx=maxBid(t);
   if(mx<0)return say('팀 인원이 꽉 찼어요.');
   if(!Number.isFinite(amount)||amount<need)return say(`${need}P 이상 불러야 해요.`);
-  if(amount>mx)return say(`최대 ${mx}P까지 가능해요 (남은 자리 최소가를 남겨둬야 해요).`);
+  if(amount>mx)return say(`남은 포인트(${mx}P)까지만 부를 수 있어요.`);
   say('');$('#bidAmt').value='';addBid(t.id,amount);
 }
 function pickNext(c,pid){
@@ -768,7 +770,8 @@ function pickNext(c,pid){
   if(c.pool.includes(pid))c.pool=c.pool.filter(x=>x!==pid);
   else if(c.passed.includes(pid))c.passed=c.passed.filter(x=>x!==pid);
   else return false;
-  c.lot={pid,key:pid+'-'+Date.now().toString(36),startedAt:now()};c.running=true;
+  const re=c.log.some(l=>l&&l.t==='pass'&&l.pid===pid);
+  c.lot={pid,key:pid+'-'+Date.now().toString(36),startedAt:now(),minBid:re?0:c.minBid,re};c.running=true;
 }
 function nextLot(pid){return tmut(c=>pickNext(c,pid))}
 function sellTo(c,key,teamId,price){
